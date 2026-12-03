@@ -1,10 +1,11 @@
 # Swift-Typst
 
+[![Package tag: v1.0.0](https://img.shields.io/badge/package-v1.0.0-blue)](https://github.com/ThorFuchs/Swift-Typst/tree/v1.0.0)
 [![CI](https://github.com/ThorFuchs/Swift-Typst/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-Typst/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Documentation](https://img.shields.io/badge/DocC-documentation-5B5BD6)](https://thorfuchs.github.io/Swift-Typst/)
 [![Swift 6.4.2](https://img.shields.io/badge/Swift-6.4.2-F05138?logo=swift&logoColor=white)](https://swift.org/)
 [![Typst 0.15.1](https://img.shields.io/badge/Typst-0.15.1-239DAD)](https://typst.app/)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 [Read the Swift API documentation →](https://thorfuchs.github.io/Swift-Typst/)
 
@@ -37,7 +38,7 @@ the previews. Names, contact details and data in the examples are fictional.
 
 ## Installation
 
-Add the published package to a SwiftPM manifest:
+Add the package to a SwiftPM manifest. The SwiftPM version is the [v1.0.0 tag](https://github.com/ThorFuchs/Swift-Typst/tree/v1.0.0); the separately published [bridge-v1.0.0 release](https://github.com/ThorFuchs/Swift-Typst/releases/tag/bridge-v1.0.0) carries the binary bridge. These are different release identities:
 
 ```swift
 .package(url: "https://github.com/ThorFuchs/Swift-Typst.git", from: "1.0.0")
@@ -129,3 +130,19 @@ license research is retained under [Spike/LicenseRelease](Spike/LicenseRelease/R
 
 The Swift-Typst source is licensed under [Apache-2.0](LICENSE). Bundled and
 transitive components have their own licenses and notices.
+
+## Related projects
+
+Independent public libraries in the Swift document and publishing ecosystem. The links describe related capabilities, not mandatory package dependencies.
+
+| Project | Focus |
+| --- | --- |
+| [Swift-GFM](https://github.com/ThorFuchs/Swift-GFM) | GFM parsing, typed Markdown ASTs, source positions and rendering. |
+| [Swift-MD](https://github.com/ThorFuchs/Swift-MD) | Markdown-to-HTML compilation and document export adapters. |
+| [Swift-MD-Adapters](https://github.com/ThorFuchs/Swift-MD-Adapters) | Generated SwiftPM distribution of SwiftMD adapters. |
+| [Swift-HTML](https://github.com/ThorFuchs/Swift-HTML) | HTML parsing, querying and DOM transformation. |
+| [Swift-Highlight](https://github.com/ThorFuchs/Swift-Highlight) | Source-code tokenization, HTML and native text highlighting. |
+| [Swift-KaTeX](https://github.com/ThorFuchs/Swift-KaTeX) | TeX formula rendering and SwiftUI vector PDF artwork. |
+| [Swift-Mermaid](https://github.com/ThorFuchs/Swift-Mermaid) | Mermaid diagram rendering and SwiftUI vector PDF/SVG artwork. |
+| [Swift-Math-Engine](https://github.com/ThorFuchs/Swift-Math-Engine) | Native mathematical notation, layout and export engine (in development). |
+| [SwiftUI-SpeechWaveform](https://github.com/ThorFuchs/SwiftUI-SpeechWaveform) | Native SwiftUI waveform for read-aloud and audio playback. |
