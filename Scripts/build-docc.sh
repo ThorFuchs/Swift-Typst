@@ -26,7 +26,7 @@ xcrun docc convert "$root/Sources/SwiftTypst/SwiftTypst.docc" \
 printf '%s\n' '<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=/Swift-Typst/documentation/swifttypst/"><title>SwiftTypst documentation</title><a href="/Swift-Typst/documentation/swifttypst/">SwiftTypst documentation</a></html>' > "$output/index.html"
 touch "$output/.nojekyll"
 test -s "$output/data/documentation/swifttypst.json"
-for route in swifttypst swifttypst/gettingstarted swifttypst/projectsandresources swifttypst/diagnosticsandsafety swifttypst/typstcompiler; do
+for route in swifttypst swifttypst/gettingstarted swifttypst/projectsandresources swifttypst/repeatedcompilation swifttypst/diagnosticsandsafety swifttypst/typstcompiler; do
   test -s "$output/documentation/$route/index.html"
 done
 printf 'DocC site built at %s\n' "$output"
