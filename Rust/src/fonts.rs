@@ -1,9 +1,10 @@
 //! Font state that is immutable and therefore shared across compile calls.
 //!
 //! * The bundled faces are parsed once per process (`bundled()`).
-//! * Supplied font files are parsed once per distinct content: a registry keyed
-//!   by SHA-256 hands out the same parsed faces while any `FontSet` (or a
-//!   running compilation) still holds them.
+//! * Font files of a `FontSet` are parsed once per distinct content: a
+//!   registry keyed by SHA-256 hands out the same parsed faces while any set
+//!   (or a running compilation) still holds them. Fonts passed inline in the
+//!   request are parsed on every call.
 //! * The `FontBook` for a font set, with or without the bundled faces, is built
 //!   once per set and shared by every compilation that uses the set.
 
@@ -91,9 +92,13 @@ pub fn collection(inline: &[&[u8]], set: Option<&FontSet>, with_bundled: bool) -
             None => empty().clone(),
         });
     }
+    // Inline files are parsed directly, as in 1.0: hashing them on every call
+    // would cost more than parsing. `FontSet` is the cached path.
     let mut files = Vec::with_capacity(inline.len());
     for data in inline {
-        files.push(supplied_file(data).ok_or("a supplied font contains no readable faces")?.1);
+        let faces: Vec<Font> = Font::iter(Bytes::new(data.to_vec())).collect();
+        if faces.is_empty() { return Err("a supplied font contains no readable faces".into()); }
+        files.push(Arc::new(FontFile { faces, byte_len: data.len() }));
     }
     let set_files = set.map(|s| s.files.as_slice()).unwrap_or_default();
     let bundled = if with_bundled { bundled_files() } else { &[] };
