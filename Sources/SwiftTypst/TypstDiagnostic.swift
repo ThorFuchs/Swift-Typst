@@ -76,6 +76,8 @@ public struct TypstError: Error, Sendable, CustomStringConvertible {
         public static let bridgeError = Self(rawValue: "bridgeError")
         /// A configured supplied-resource or output-size limit was exceeded.
         public static let resourceLimitExceeded = Self(rawValue: "resourceLimitExceeded")
+        /// The compile was cancelled through a ``TypstCancellationToken``.
+        public static let cancelled = Self(rawValue: "cancelled")
     }
     /// The wrapper-level failure category.
     public let code: Code

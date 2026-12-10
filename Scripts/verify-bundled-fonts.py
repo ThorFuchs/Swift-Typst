@@ -31,8 +31,12 @@ for entry in entries:
     path = font_dir / entry["file"]
     if path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != entry["sha256"]:
         raise SystemExit(f"Font checksum mismatch: {entry['file']}")
-world = (root / "Rust/src/world.rs").read_text()
-embedded = re.findall(r'include_bytes!\("\.\./fonts/([^\"]+)"\)', world)
+source = (root / "Rust/src/fonts.rs").read_text()
+# Only the bundled list counts; tests may include individual faces.
+selected = re.search(r"let selected: &\[&'static \[u8\]\] = &\[(.*?)\];", source, re.S)
+if not selected:
+    raise SystemExit("Bundled font list not found in Rust/src/fonts.rs")
+embedded = re.findall(r'include_bytes!\("\.\./fonts/([^\"]+)"\)', selected.group(1))
 if embedded != names:
     raise SystemExit("Embedded font order differs from manifest")
 tree = subprocess.run(["cargo", "tree", "--manifest-path", str(root / "Rust/Cargo.toml"), "--locked",

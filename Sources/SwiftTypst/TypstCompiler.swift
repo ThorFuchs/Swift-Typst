@@ -22,10 +22,7 @@ public struct TypstCompiler: Sendable {
         _ source: String,
         options: TypstCompileOptions = .init()
     ) throws -> TypstPDFResult {
-        try compilePDF(
-            TypstProject(main: "main.typ", files: ["main.typ": .text(source)]),
-            options: options
-        )
+        try compilePDF(Self.project(source), options: options)
     }
 
     /// Compiles a snapshot with explicitly supplied files, packages, and fonts.
@@ -38,16 +35,66 @@ public struct TypstCompiler: Sendable {
         _ project: TypstProject,
         options: TypstCompileOptions = .init()
     ) throws -> TypstPDFResult {
+        let result = try compile(project, options: options)
+        return TypstPDFResult(
+            pdf: result.pdf,
+            pageCount: result.pageCount,
+            documentPageCount: result.documentPageCount,
+            warnings: result.warnings
+        )
+    }
+
+    /// Compiles a single UTF-8 source and locates the requested labels.
+    /// - Parameters:
+    ///   - source: The Typst source text.
+    ///   - options: Input, clock, PDF, resource, cache, label and cancellation settings.
+    /// - Returns: The exported PDF, page counts, warnings, and label positions.
+    /// - Throws: A ``TypstError`` if compilation or export fails or is cancelled.
+    public func compile(
+        _ source: String,
+        options: TypstCompileOptions = .init()
+    ) throws -> TypstCompileResult {
+        try compile(Self.project(source), options: options)
+    }
+
+    /// Compiles a snapshot and locates the elements carrying
+    /// ``TypstCompileOptions/labels``.
+    ///
+    /// ```swift
+    /// // Per Markdown block: #metadata((id: "b1", start: 0, end: 42)) <vm-src>
+    /// let result = try compiler.compile(project, options: .init(labels: ["vm-src"]))
+    /// for position in result.positions {
+    ///     let block = try position.decodeValue(as: SourceBlock.self)
+    ///     print(block.id, position.page, position.x, position.y)
+    /// }
+    /// ```
+    /// - Parameters:
+    ///   - project: The entry point and its in-memory resources.
+    ///   - options: Input, clock, PDF, resource, cache, label and cancellation settings.
+    /// - Returns: The exported PDF, page counts, warnings, and label positions.
+    /// - Throws: A ``TypstError`` if compilation or export fails or is cancelled.
+    public func compile(
+        _ project: TypstProject,
+        options: TypstCompileOptions = .init()
+    ) throws -> TypstCompileResult {
         guard (options.limits.maximumResourceBytes ?? 0) >= 0,
               (options.limits.maximumPDFBytes ?? 0) >= 0 else {
             throw TypstError(.invalidRequest, message: "Resource limits must be nonnegative")
         }
+        guard (options.cacheRetention ?? 0) >= 0 else {
+            throw TypstError(.invalidRequest, message: "Cache retention must be nonnegative")
+        }
+        if options.pdf.identifier?.isEmpty == true {
+            throw TypstError(.invalidRequest, message: "PDF identifier must not be empty")
+        }
         var blob = Data()
+        var resourceBytes = 0
         func checkResourceSize(_ size: Int) throws {
-            let (total, overflow) = blob.count.addingReportingOverflow(size)
+            let (total, overflow) = resourceBytes.addingReportingOverflow(size)
             guard !overflow, options.limits.maximumResourceBytes.map({ total <= $0 }) ?? true else {
                 throw TypstError(.resourceLimitExceeded, message: "File and font bytes exceed the configured limit")
             }
+            resourceBytes = total
         }
         var files: [FileEntry] = []
         for (path, file) in project.files.sorted(by: { $0.key < $1.key }) {
@@ -70,6 +117,8 @@ public struct TypstCompiler: Sendable {
             fonts.append(.init(offset: blob.count, length: data.count))
             blob.append(data)
         }
+        // A font set is passed by handle; its bytes are not copied per call.
+        if let fontSet = project.fontSet { try checkResourceSize(fontSet.byteCount) }
         let (clock, offset) = try Self.clock(options.clock)
         let request = Request(
             main: project.main,
@@ -83,8 +132,13 @@ public struct TypstCompiler: Sendable {
                 standards: options.pdf.standards.map(\.rawValue),
                 tagged: options.pdf.tagged,
                 pageRanges: options.pdf.pages,
-                creationTimestamp: try options.pdf.creationDate.map(Self.seconds)
-            )
+                creationTimestamp: try options.pdf.creationDate.map(Self.seconds),
+                creatorMode: options.pdf.creator.mode,
+                creator: options.pdf.creator.name,
+                ident: options.pdf.identifier
+            ),
+            cacheRetention: options.cacheRetention,
+            labels: options.labels
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
@@ -98,12 +152,17 @@ public struct TypstCompiler: Sendable {
         // Rust requires non-null pointers even for empty buffers.
         let blobLength = blob.count
         if blob.isEmpty { blob.append(0) }
-        let handle = encoded.withUnsafeBytes { requestBytes in
-            blob.withUnsafeBytes { blobBytes in
-                swift_typst_compile(
-                    requestBytes.bindMemory(to: UInt8.self).baseAddress, encoded.count,
-                    blobBytes.bindMemory(to: UInt8.self).baseAddress, blobLength
-                )
+        let fontStorage = project.fontSet?.storage
+        let token = options.cancellation
+        let handle = withExtendedLifetime((fontStorage, token)) {
+            encoded.withUnsafeBytes { requestBytes in
+                blob.withUnsafeBytes { blobBytes in
+                    swift_typst_compile_with(
+                        requestBytes.bindMemory(to: UInt8.self).baseAddress, encoded.count,
+                        blobBytes.bindMemory(to: UInt8.self).baseAddress, blobLength,
+                        fontStorage?.handle, token?.handle
+                    )
+                }
             }
         }
         guard let handle else { throw TypstError(.bridgeError, message: "Failed to create a bridge result") }
@@ -129,12 +188,17 @@ public struct TypstCompiler: Sendable {
         guard let pdfPointer = swift_typst_pdf_data(handle) else {
             throw TypstError(.bridgeError, message: "Bridge returned invalid PDF data")
         }
-        return TypstPDFResult(
+        return TypstCompileResult(
             pdf: Data(bytes: pdfPointer, count: pdfLength),
             pageCount: metadata.pageCount,
             documentPageCount: metadata.documentPageCount,
-            warnings: metadata.diagnostics
+            warnings: metadata.diagnostics,
+            positions: metadata.positions ?? []
         )
+    }
+
+    private static func project(_ source: String) -> TypstProject {
+        TypstProject(main: "main.typ", files: ["main.typ": .text(source)])
     }
 
     private static func seconds(_ date: Date) throws -> Int64 {
@@ -179,6 +243,9 @@ private struct Request: Encodable {
         let tagged: Bool
         let pageRanges: [TypstPageRange]?
         let creationTimestamp: Int64?
+        let creatorMode: String
+        let creator: String?
+        let ident: String?
     }
     let main: String
     let files: [FileEntry]
@@ -188,6 +255,8 @@ private struct Request: Encodable {
     let clockUnixSeconds: Int64?
     let localOffsetSeconds: Int
     let pdf: PDF
+    let cacheRetention: Int?
+    let labels: [String]
 }
 
 private struct Metadata: Decodable {
@@ -196,4 +265,20 @@ private struct Metadata: Decodable {
     let diagnostics: [TypstDiagnostic]
     let pageCount: Int
     let documentPageCount: Int
+    let positions: [TypstLabelPosition]?
+}
+
+private extension TypstPDFCreator {
+    var mode: String {
+        switch self {
+        case .automatic: "auto"
+        case .omitted: "none"
+        case .custom: "custom"
+        }
+    }
+
+    var name: String? {
+        if case .custom(let name) = self { return name }
+        return nil
+    }
 }

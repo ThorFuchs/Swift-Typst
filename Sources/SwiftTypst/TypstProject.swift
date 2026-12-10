@@ -41,7 +41,13 @@ public struct TypstProject: Sendable, Equatable {
     /// Explicitly supplied packages available to the document.
     public var packages: [TypstPackage]
     /// Additional OpenType or TrueType font files, searched before bundled fonts.
+    ///
+    /// These files are hashed and, unless an identical file is held by a live
+    /// ``TypstFontSet``, parsed again on every compile. Prefer ``fontSet`` for
+    /// fonts that are used repeatedly.
     public var fonts: [Data]
+    /// A pre-parsed font set, searched after ``fonts`` and before bundled fonts.
+    public var fontSet: TypstFontSet?
     /// Whether the bundled font collection is available during compilation.
     public var useBundledFonts: Bool
 
@@ -63,6 +69,29 @@ public struct TypstProject: Sendable, Equatable {
         self.files = files
         self.packages = packages
         self.fonts = fonts
+        self.fontSet = nil
+        self.useBundledFonts = useBundledFonts
+    }
+
+    /// Creates a project snapshot that uses a pre-parsed font set.
+    /// - Parameters:
+    ///   - main: The path of the entry-point source in `files`.
+    ///   - files: Project files and assets keyed by relative path.
+    ///   - packages: Explicit packages available to the project.
+    ///   - fonts: Fonts parsed once and shared across compiles.
+    ///   - useBundledFonts: Whether to include the built-in font collection.
+    public init(
+        main: String,
+        files: [String: TypstFile],
+        packages: [TypstPackage] = [],
+        fonts: TypstFontSet,
+        useBundledFonts: Bool = true
+    ) {
+        self.main = main
+        self.files = files
+        self.packages = packages
+        self.fonts = []
+        self.fontSet = fonts
         self.useBundledFonts = useBundledFonts
     }
 }

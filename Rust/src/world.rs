@@ -1,4 +1,4 @@
-use std::{collections::HashMap, str::FromStr};
+use std::{collections::{BTreeMap, HashMap}, str::FromStr, sync::{Arc, Mutex}};
 use typst::{
     Library, LibraryExt, World,
     diag::{FileError, FileResult},
@@ -8,15 +8,14 @@ use typst::{
     math::EquationElem,
     utils::LazyHash,
 };
-use crate::Request;
+use crate::{Request, fonts::{self, FontCollection, FontSet}};
 
 pub struct MemoryWorld {
-    library: LazyHash<Library>,
-    book: LazyHash<FontBook>,
+    library: Arc<LazyHash<Library>>,
     main: FileId,
     files: HashMap<FileId, Bytes>,
     sources: HashMap<FileId, Source>,
-    fonts: Vec<Font>,
+    fonts: Arc<FontCollection>,
     clock: Option<i64>,
     local_offset: i32,
 }
@@ -35,7 +34,7 @@ fn buffer(blob: &[u8], offset: usize, length: usize) -> Result<&[u8], String> {
 }
 
 impl MemoryWorld {
-    pub fn new(request: &Request, blob: &[u8]) -> Result<Self, String> {
+    pub fn new(request: &Request, blob: &[u8], font_set: Option<&FontSet>) -> Result<Self, String> {
         let main = FileId::new(RootedPath::new(VirtualRoot::Project, path(&request.main)?));
         let mut files = HashMap::new();
         let mut sources = HashMap::new();
@@ -54,61 +53,51 @@ impl MemoryWorld {
         }
         if !files.contains_key(&main) { return Err(format!("main source not found: {}", request.main)); }
         if !sources.contains_key(&main) { return Err("main source is not valid UTF-8".into()); }
-        let mut fonts: Vec<Font> = Vec::new();
-        for data in &request.fonts {
-            let bytes = buffer(blob, data.offset, data.length)?;
-            let parsed: Vec<_> = Font::iter(Bytes::new(bytes.to_vec())).collect();
-            if parsed.is_empty() { return Err("a supplied font contains no readable faces".into()); }
-            fonts.extend(parsed);
-        }
-        if request.bundled_fonts {
-            // Pinned Libertinus, STIX Two and DejaVu faces. The typst-assets
-            // bundled-font feature remains disabled.
-            let selected: &[&'static [u8]] = &[
-                include_bytes!("../fonts/LibertinusSerif-Regular.otf") as &'static [u8],
-                include_bytes!("../fonts/LibertinusSerif-Bold.otf") as &'static [u8],
-                include_bytes!("../fonts/LibertinusSerif-Italic.otf") as &'static [u8],
-                include_bytes!("../fonts/LibertinusSerif-BoldItalic.otf") as &'static [u8],
-                include_bytes!("../fonts/LibertinusSerif-Semibold.otf") as &'static [u8],
-                include_bytes!("../fonts/LibertinusSerif-SemiboldItalic.otf") as &'static [u8],
-                include_bytes!("../fonts/STIXTwoMath-Regular.otf") as &'static [u8],
-                include_bytes!("../fonts/STIXTwoText-Regular.otf") as &'static [u8],
-                include_bytes!("../fonts/STIXTwoText-Italic.otf") as &'static [u8],
-                include_bytes!("../fonts/STIXTwoText-Bold.otf") as &'static [u8],
-                include_bytes!("../fonts/STIXTwoText-BoldItalic.otf") as &'static [u8],
-                include_bytes!("../fonts/DejaVuSansMono-Bold.ttf") as &'static [u8],
-                include_bytes!("../fonts/DejaVuSansMono-BoldOblique.ttf") as &'static [u8],
-                include_bytes!("../fonts/DejaVuSansMono-Oblique.ttf") as &'static [u8],
-                include_bytes!("../fonts/DejaVuSansMono.ttf") as &'static [u8]
-            ];
-            fonts.extend(selected.iter().flat_map(|data| Font::iter(Bytes::new(*data))));
-        }
-        let mut inputs = Dict::new();
-        for (key, value) in &request.inputs { inputs.insert(key.as_str().into(), value.clone().into_value()); }
+        let inline: Vec<&[u8]> = request.fonts.iter()
+            .map(|range| buffer(blob, range.offset, range.length))
+            .collect::<Result<_, _>>()?;
+        let fonts = fonts::collection(&inline, font_set, request.bundled_fonts)?;
         if request.clock_unix_seconds.is_some_and(|seconds| time::OffsetDateTime::from_unix_timestamp(seconds).is_err()) {
             return Err("invalid clock timestamp".into());
         }
         if request.local_offset_seconds.unsigned_abs() >= 86_400 { return Err("local UTC offset must be less than 24 hours".into()); }
-        let mut library = Library::builder().with_inputs(inputs).build();
-        if request.bundled_fonts {
-            // A library-level show-set rule preserves source ranges and allows
-            // the caller's document-level show rules to override this default.
-            let mut math = Styles::new();
-            math.set(TextElem::font, FontList(vec![FontFamily::new("STIX Two Math")]));
-            library.styles.push(Recipe::new(
-                Some(Selector::Elem(EquationElem::ELEM, None)),
-                Transformation::Style(math),
-                Span::detached(),
-            ));
-        }
+        let library = library(&request.inputs, request.bundled_fonts);
         Ok(Self {
-            library: LazyHash::new(library),
-            book: LazyHash::new(FontBook::from_fonts(&fonts)),
+            library,
             main, files, sources, fonts,
             clock: request.clock_unix_seconds,
             local_offset: request.local_offset_seconds,
         })
     }
+}
+
+/// Returns the standard library for the inputs. The most recently built
+/// library per bundled-font mode is reused, so consecutive compiles with the
+/// same inputs share one library and its precomputed hash.
+fn library(inputs: &BTreeMap<String, String>, bundled_fonts: bool) -> Arc<LazyHash<Library>> {
+    type Entry = Option<(BTreeMap<String, String>, Arc<LazyHash<Library>>)>;
+    static LAST: Mutex<[Entry; 2]> = Mutex::new([None, None]);
+    let slot = usize::from(bundled_fonts);
+    if let Some((key, library)) = &LAST.lock().unwrap_or_else(|e| e.into_inner())[slot] {
+        if key == inputs { return library.clone(); }
+    }
+    let mut dict = Dict::new();
+    for (key, value) in inputs { dict.insert(key.as_str().into(), value.clone().into_value()); }
+    let mut library = Library::builder().with_inputs(dict).build();
+    if bundled_fonts {
+        // A library-level show-set rule preserves source ranges and allows
+        // the caller's document-level show rules to override this default.
+        let mut math = Styles::new();
+        math.set(TextElem::font, FontList(vec![FontFamily::new("STIX Two Math")]));
+        library.styles.push(Recipe::new(
+            Some(Selector::Elem(EquationElem::ELEM, None)),
+            Transformation::Style(math),
+            Span::detached(),
+        ));
+    }
+    let library = Arc::new(LazyHash::new(library));
+    LAST.lock().unwrap_or_else(|e| e.into_inner())[slot] = Some((inputs.clone(), library.clone()));
+    library
 }
 
 pub fn display_id(id: FileId) -> String {
@@ -121,7 +110,7 @@ pub fn display_id(id: FileId) -> String {
 
 impl World for MemoryWorld {
     fn library(&self) -> &LazyHash<Library> { &self.library }
-    fn book(&self) -> &LazyHash<FontBook> { &self.book }
+    fn book(&self) -> &LazyHash<FontBook> { &self.fonts.book }
     fn main(&self) -> FileId { self.main }
     fn source(&self, id: FileId) -> FileResult<Source> {
         if let Some(source) = self.sources.get(&id) { return Ok(source.clone()); }
@@ -131,7 +120,7 @@ impl World for MemoryWorld {
     fn file(&self, id: FileId) -> FileResult<Bytes> {
         self.files.get(&id).cloned().ok_or_else(|| FileError::NotFound(id.vpath().get_without_slash().into()))
     }
-    fn font(&self, index: usize) -> Option<Font> { self.fonts.get(index).cloned() }
+    fn font(&self, index: usize) -> Option<Font> { self.fonts.fonts.get(index).cloned() }
     fn today(&self, offset: Option<Duration>) -> Option<Datetime> {
         let instant = time::OffsetDateTime::from_unix_timestamp(self.clock?).ok()?;
         let seconds = match offset {
