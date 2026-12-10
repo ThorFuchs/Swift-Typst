@@ -35,7 +35,11 @@ package identity. Hints and trace entries may have their own ranges.
 the returned PDF size. The output limit is checked after PDF export. These
 limits don't bound peak memory, execution time, or internal compiler work.
 
-The compiler runs in process and does not provide cancellation, a general
-sandbox, or hard isolation. For untrusted documents requiring strict time or
+The memoization cache is bounded by ``TypstCompileOptions/cacheRetention``,
+not by a byte limit. ``TypstCancellationToken`` stops a compile between its
+phases but cannot interrupt layout or export.
+
+The compiler runs in process and does not provide preemptive cancellation, a
+general sandbox, or hard isolation. For untrusted documents requiring strict time or
 memory guarantees, use an appropriately isolated host process and enforce those
 limits outside SwiftTypst.

@@ -1,8 +1,11 @@
 # Bridge artifacts
 
-The release manifest refers to a checksum-pinned remote bridge ZIP. To build a
-local `CTypstBridge.artifactbundle` instead, install Rust 1.94.1 and the desired
-Rust target, then from the repository root run:
+The release manifest refers to two checksum-pinned remote bridge ZIPs:
+`appleBridge` (`CTypstBridge-apple.zip`: macOS arm64/x86_64, iOS device and
+simulator arm64) is used on macOS hosts and `portableBridge`
+(`CTypstBridge-portable.zip`: Linux glibc/musl arm64/x86_64, WASI) on all other
+hosts. To build a local `CTypstBridge.artifactbundle` instead, install Rust
+1.94.1 and the desired Rust target, then from the repository root run:
 
 ```sh
 python3 Scripts/configure-binary-target.py --local
@@ -10,6 +13,7 @@ sh Scripts/build-artifact.sh aarch64-apple-darwin
 swift test
 python3 Scripts/package-artifact.py .build/CTypstBridge.zip --require arm64-apple-macosx
 swift package compute-checksum .build/CTypstBridge.zip
+sh Scripts/report-sizes.sh arm64-apple-macosx   # archive and Release consumer sizes
 ```
 
 On Linux use `x86_64-unknown-linux-gnu` or `aarch64-unknown-linux-gnu`; iOS and
@@ -32,7 +36,11 @@ The included source is not evidence that all release rights or downstream
 obligations have been resolved; see [the proposal](../Documentation/KRILLA-DISTRIBUTION-PROPOSAL.md).
 
 The artifact is generated locally and ignored by Git. CI is configured for nine
-candidate variants and merges them into a checksum-verified archive. A prior
+candidate variants and merges them into the two checksum-verified release
+assets with `Scripts/make-release-assets.py`, which also writes `SHA256SUMS`
+and the exact `configure-binary-target.py` command. The `apple_asset` and
+`portable_asset` CI jobs then test the downloaded assets as SwiftPM/Xcode
+dependencies without Rust. A prior
 Book-font run passed, but the current STIX production tree requires a fresh
 matrix run; see [production status](../Documentation/PRODUCTION-STATUS.md).
 Candidate artifacts are not release approval: the explicit release gate fails
@@ -44,15 +52,19 @@ artifact from a clean external consumer before promising no-Rust installation.
 The `--local` switch modifies `Package.swift` in the checkout; restore that file
 from Git to return to the release manifest.
 
-Once an approved ZIP is available at its final immutable HTTPS URL, calculate
-its SwiftPM checksum and configure the release manifest with:
+Once the approved ZIPs are published as assets of a GitHub release, configure
+the release manifest with their SwiftPM checksums:
 
 ```sh
-swift package compute-checksum /path/to/CTypstBridge.zip
-python3 Scripts/configure-binary-target.py --remote-url 'https://example.org/releases/CTypstBridge.zip' --checksum '<actual-sha256>'
+swift package compute-checksum CTypstBridge-apple.zip
+swift package compute-checksum CTypstBridge-portable.zip
+python3 Scripts/configure-binary-target.py --release-tag bridge-v1.1.0 \
+  --apple-checksum '<apple-sha256>' --portable-checksum '<portable-sha256>'
 ```
 
-Use the actual asset URL and checksum, never the illustrative values above. CI
+Use the actual checksums, never placeholders. `--apple-url`/`--portable-url`
+accept other immutable HTTPS URLs, and `--apple-path`/`--portable-path` point
+both declarations at downloaded ZIPs inside the package for testing. CI
 switches a checked-out manifest to `--local` before building its own variants;
 verify the final remote manifest separately from clean external consumers with
 no local artifact. The script only edits the manifest: it does not upload,
