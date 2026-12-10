@@ -1,4 +1,90 @@
-# Implementation status — 19 November 2026
+# Implementation status — 19 November 2026, updated 10 December 2026 for 1.1.0
+
+## 1.1.0 changes and measurements (10 December 2026)
+
+Measured in a Linux x86_64 container (4 cores, Ubuntu 24.04, Rust 1.94.1,
+Swift 6.4.2) on the `x86_64-unknown-linux-gnu` bridge. Apple slice numbers come
+from the CI size reports (`Scripts/report-sizes.sh`, see below); absolute
+times differ on Apple silicon, the ratios are what the decisions rest on.
+
+### Release profile
+
+`[profile.release]` now sets `lto = "fat"`, `codegen-units = 1`,
+`opt-level = 3` and `panic = "unwind"`. The crate builds only a `staticlib`:
+with an additional `rlib` crate type, rustc silently skipped LTO and the
+archive grew to 286 MB.
+
+| Profile | Bridge `.a` | Release consumer | Stripped consumer | Build | Edit, 600 blocks | Compile without cache, 600 blocks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.0 default (no LTO, 16 units, O3) | 185.3 MB | 59.3 MB | 45.4 MB | 222 s | 58–65 ms | 130–146 ms |
+| **fat LTO, 1 unit, O3 (chosen)** | **76.7 MB** | **45.9 MB** | **39.7 MB** | 347 s | 57–61 ms | 127–137 ms |
+| fat LTO, 1 unit, `"s"` | 69.1 MB | 40.5 MB | 34.1 MB | 285 s | 68–69 ms | 153–156 ms |
+
+The consumer is `Tests/Consumer` built with `swift build -c release`;
+"stripped" uses `strip`. Speed is `Stress benchmark 600`, two runs each.
+`opt-level = "s"` saves another 14 % of binary size but makes recompiles
+10–20 % slower, so `opt-level = 3` is kept for the live preview.
+
+### Memory with many distinct revisions
+
+`Stress revisions 1000 <retention>` compiles 1,000 distinct revisions of a
+60-block Markdown-like document (one edited block per revision, 60
+`<vm-src>` positions each):
+
+| `cacheRetention` | Resident after 100 | after 1,000 | Time per compile |
+| --- | ---: | ---: | ---: |
+| `nil` (1.0 behaviour, never evicts) | 143.2 MB | 919.5 MB (+86 MB per 100) | 5.8 ms |
+| **`10` (default)** | 64.1 MB | **65.4 MB** | 6.2 ms |
+| `0` | 52.5 MB | 53.3 MB | 14.1 ms |
+
+The default stress run (CI on macOS arm64 and Linux x86_64) fails if resident
+memory grows by 64 MB or more between revision 100 and 600; locally it went
+from 70.5 MB to 71.4 MB.
+
+### Repeated compiles compared with 1.0
+
+Same machine, same 1.0 API calls (`compilePDF`, fixed clock), 1.0 bridge in its
+original release profile versus the 1.1 bridge, three runs each:
+
+| Workload | 1.0.0 | 1.1.0 |
+| --- | ---: | ---: |
+| 100 small distinct documents | 2.5–2.7 ms per compile | 0.5–0.7 ms per compile |
+| 100 edits of a 60-block document | 6.7–8.5 ms per compile | 4.5–4.9 ms per compile |
+
+The gain comes from parsing the bundled fonts and building their font book
+once per process and from reusing the standard library. With 15 supplied font
+files (4.9 MB), `TypstProject(fonts: [Data])` costs 3.3 ms per compile, while a
+reused `TypstFontSet` (created once in 22 ms) adds no per-compile font work
+(0.3 ms per memoized compile).
+
+### Apple slice and release assets
+
+CI reports the size of each bridge archive and of the Release `Tests/Consumer`
+binary (macOS) and the Release iOS app binary (`Tests/iOS`) in the job summary
+of every run. See the 1.1.0 section of the final CI run referenced in
+[RELEASE-1.1.0.md](RELEASE-1.1.0.md) for the numbers of the published assets.
+
+The bridge is published as two assets: `CTypstBridge-apple.zip` (macOS arm64
+and x86_64, iOS device and simulator arm64), resolved on macOS hosts, and
+`CTypstBridge-portable.zip` (Linux glibc/musl arm64/x86_64, WASI), resolved on
+other hosts. CI tests both downloaded assets as SwiftPM dependencies without a
+local bridge (`apple_asset`: macOS tests, release consumer, stress, iOS
+simulator tests, Release iOS device build; `portable_asset`: Linux tests and
+release consumer).
+
+### Test coverage added in 1.1.0
+
+- Rust (`cargo test`, all native CI jobs): SHA-256 vectors, bundled font
+  sharing, SHA-256 font registry reuse and release, label positions and
+  metadata values, invalid labels, cancellation, PDF creator/identifier and
+  byte-identical output, font sets without bundled fonts, distinct revisions
+  with eviction.
+- Swift (33 tests): font sets (reuse, equality, limits, combination with
+  inline fonts, invalid data), label positions and `TypstJSON` decoding,
+  cancellation (pre-cancelled and from another task), cache retention
+  validation, PDF metadata overrides, distinct revisions.
+
+## 1.0.0 status (19 November 2026)
 
 The bridge uses pinned Typst 0.15.1 and Rust 1.94.1 with a Cargo lockfile and
 Swift 6.4.2. The synchronous PDF API supports in-memory projects, packages,
