@@ -42,9 +42,8 @@ public struct TypstProject: Sendable, Equatable {
     public var packages: [TypstPackage]
     /// Additional OpenType or TrueType font files, searched before bundled fonts.
     ///
-    /// These files are hashed and, unless an identical file is held by a live
-    /// ``TypstFontSet``, parsed again on every compile. Prefer ``fontSet`` for
-    /// fonts that are used repeatedly.
+    /// These files are copied and parsed again on every compile. Prefer
+    /// ``fontSet`` for fonts that are used repeatedly.
     public var fonts: [Data]
     /// A pre-parsed font set, searched after ``fonts`` and before bundled fonts.
     public var fontSet: TypstFontSet?

@@ -33,8 +33,7 @@ func render(_ source: String) throws -> TypstCompileResult {
 
 Font sets are `Sendable` values and compare equal when they hold the same files
 in the same order. ``TypstProject/fonts`` still accepts raw `Data`; such files
-are hashed on each compile and parsed again unless a live font set holds the
-same bytes.
+are copied and parsed on each compile, as in version 1.0.
 
 ## Bound the memoization cache
 

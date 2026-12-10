@@ -90,21 +90,44 @@ func revisions(count: Int, retention: Int?, report: Int) throws -> (first: Int, 
 }
 
 /// Times a cold compile, then edits of the same document with a warm cache.
-func benchmark() throws {
+func benchmark(blocks: Int) throws {
     let compiler = TypstCompiler()
     let options = TypstCompileOptions(clock: .unavailable, labels: ["vm-src"])
     var start = Date()
-    _ = try compiler.compile(document(revision: 0), options: options)
+    _ = try compiler.compile(document(revision: 0, blocks: blocks), options: options)
     let cold = Date().timeIntervalSince(start)
     start = Date()
-    for revision in 1...50 { _ = try compiler.compile(document(revision: revision), options: options) }
+    for revision in 1...50 { _ = try compiler.compile(document(revision: revision, blocks: blocks), options: options) }
     let warm = Date().timeIntervalSince(start) / 50
     start = Date()
     for revision in 51...70 {
-        _ = try compiler.compile(document(revision: revision), options: .init(clock: .unavailable, cacheRetention: 0))
+        _ = try compiler.compile(document(revision: revision, blocks: blocks), options: .init(clock: .unavailable, cacheRetention: 0))
     }
     let uncached = Date().timeIntervalSince(start) / 20
-    print(String(format: "benchmark: cold %.1f ms, edit %.1f ms, edit without cache %.1f ms", cold * 1000, warm * 1000, uncached * 1000))
+    print(String(format: "benchmark (\(blocks) blocks): cold %.1f ms, edit %.1f ms, edit without cache %.1f ms", cold * 1000, warm * 1000, uncached * 1000))
+}
+
+/// Compares supplied fonts as raw data with a reused TypstFontSet.
+/// Usage: Stress fonts <font files...>
+func fontBenchmark(paths: [String]) throws {
+    let data = try paths.map { try Data(contentsOf: URL(fileURLWithPath: $0)) }
+    let compiler = TypstCompiler()
+    let source = "#set text(font: \"STIX Two Text\")\n= Fonts\nHello $x^2$"
+    let options = TypstCompileOptions(clock: .unavailable)
+    func time(_ project: TypstProject) throws -> Double {
+        _ = try compiler.compile(project, options: options)
+        let start = Date()
+        for _ in 0..<50 { _ = try compiler.compile(project, options: options) }
+        return Date().timeIntervalSince(start) * 1000 / 50
+    }
+    let files: [String: TypstFile] = ["main.typ": .text(source)]
+    let raw = try time(TypstProject(main: "main.typ", files: files, fonts: data))
+    let start = Date()
+    let set = try TypstFontSet(data: data)
+    let creation = Date().timeIntervalSince(start) * 1000
+    let shared = try time(TypstProject(main: "main.typ", files: files, fonts: set))
+    print(String(format: "fonts (%d files, %.1f MB): [Data] %.2f ms per compile; TypstFontSet %.2f ms per compile (created once in %.1f ms)",
+                 data.count, Double(set.byteCount) / 1_048_576, raw, shared, creation))
 }
 
 @main struct Stress {
@@ -117,8 +140,12 @@ func benchmark() throws {
             let retention = arguments.dropFirst(2).first.flatMap { Int($0) }
             _ = try revisions(count: count, retention: retention, report: max(1, count / 10))
             return
+        case "fonts":
+            try fontBenchmark(paths: Array(arguments.dropFirst()))
+            return
         case "benchmark":
-            try benchmark()
+            // Usage: Stress benchmark [blocks]
+            try benchmark(blocks: arguments.dropFirst().first.flatMap { Int($0) } ?? 60)
             return
         default:
             break
