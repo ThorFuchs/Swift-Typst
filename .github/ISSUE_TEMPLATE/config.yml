@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Swift API documentation
+    url: https://thorfuchs.github.io/Swift-Typst/
+    about: Guides and reference for TypstCompiler, projects, fonts and options.
+  - name: Report a security vulnerability
+    url: https://github.com/ThorFuchs/Swift-Typst/security/advisories/new
+    about: Please report security problems privately, not as a public issue.
+  - name: Typst language questions
+    url: https://typst.app/docs/
+    about: Questions about Typst markup and its standard library.

@@ -1,6 +1,6 @@
 # Swift-Typst
 
-[![Package tag: v1.0.0](https://img.shields.io/badge/package-v1.0.0-blue)](https://github.com/ThorFuchs/Swift-Typst/tree/v1.0.0)
+[![Package tag: v1.1.0](https://img.shields.io/badge/package-v1.1.0-blue)](https://github.com/ThorFuchs/Swift-Typst/releases/tag/bridge-v1.1.0)
 [![CI](https://github.com/ThorFuchs/Swift-Typst/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-Typst/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Documentation](https://img.shields.io/badge/DocC-documentation-5B5BD6)](https://thorfuchs.github.io/Swift-Typst/)
@@ -11,9 +11,12 @@
 
 The documentation website follows `main`; released versions can differ.
 
-Swift 6.4.2 interface to the embedded Typst 0.15.1 compiler. Version 1 focuses
-on compiling in-memory projects to PDF; editor/IDE APIs and other exports are
-outside its current scope. Calls are synchronous and do not invoke a subprocess.
+Swift 6.4.2 interface to the embedded Typst 0.15.1 compiler. It compiles
+in-memory projects to PDF and, since 1.1, supports live previews with bounded
+memory, reusable fonts, label positions and cooperative cancellation. Other
+export formats and IDE features such as completion are outside its scope. Calls
+are synchronous and do not invoke a subprocess. Changes are listed in the
+[changelog](CHANGELOG.md).
 
 > **Platform scope:** version 1.1.0 supports the platform variants and WASI host
 > described below. Browser hosting, remaining license uncertainty and validation
@@ -38,7 +41,10 @@ the previews. Names, contact details and data in the examples are fictional.
 
 ## Installation
 
-Add the package to a SwiftPM manifest. The SwiftPM version is the [v1.0.0 tag](https://github.com/ThorFuchs/Swift-Typst/tree/v1.0.0); the separately published [bridge-v1.0.0 release](https://github.com/ThorFuchs/Swift-Typst/releases/tag/bridge-v1.0.0) carries the binary bridge. These are different release identities:
+Add the package to a SwiftPM manifest. The SwiftPM version is the
+[v1.1.0 tag](https://github.com/ThorFuchs/Swift-Typst/tree/v1.1.0); the
+[bridge-v1.1.0 release](https://github.com/ThorFuchs/Swift-Typst/releases/tag/bridge-v1.1.0)
+on the same commit carries the binary bridge assets:
 
 ```swift
 .package(url: "https://github.com/ThorFuchs/Swift-Typst.git", from: "1.1.0")
@@ -94,13 +100,13 @@ Libertinus Serif, STIX Two text and math, and DejaVu Sans Mono; its license
 notices are included in the generated artifact. STIX Two Math is the default
 for equations when bundled fonts are enabled. A document's explicit math font
 rule takes precedence. New Computer Modern is not bundled: selecting it may
-produce a missing-font warning unless the caller supplies the required faces via
-`TypstProject.fonts`. Font selection affects layout, Unicode coverage and PDF
+produce a missing-font warning unless the caller supplies the required faces as
+a `TypstFontSet` or through `TypstProject.fonts`. Font selection affects layout, Unicode coverage and PDF
 text extraction; see [the font investigation](Documentation/FONT-INVESTIGATION.md).
 The krilla/resvg provenance and historical font distribution questions remain
 documented in [Notices/README.md](Notices/README.md). The release owner's
-scoped decision on the remaining krilla risk is recorded in
-[RELEASE-RISK-DECISION.md](Documentation/RELEASE-RISK-DECISION.md).
+decision on the remaining krilla risk, scoped to the exact 1.0.0 and 1.1.0
+assets, is recorded in [RELEASE-RISK-DECISION.md](Documentation/RELEASE-RISK-DECISION.md).
 
 ## Editors and live previews
 
@@ -153,21 +159,25 @@ This changes the checked-out manifest to use an ignored local artifact. Restore
 [Artifacts/README.md](Artifacts/README.md) for target mappings, provenance,
 ZIP packaging and release prerequisites.
 
-## Verification and next steps
+## Documentation and project files
 
-Build the DocC reference locally on macOS with `sh Scripts/build-docc.sh`.
-The documentation workflow builds the same static site and publishes it to
-GitHub Pages when relevant files on `main` change.
+- [Swift API reference (DocC)](https://thorfuchs.github.io/Swift-Typst/): built
+  locally on macOS with `sh Scripts/build-docc.sh`; the documentation workflow
+  publishes it to GitHub Pages when relevant files on `main` change.
+- [CHANGELOG.md](CHANGELOG.md): changes per release.
+- [Documentation/](Documentation/README.md): current status, measurements and
+  release guides, plus the historical design, font and license research.
+- [CONTRIBUTING.md](CONTRIBUTING.md): build, test and pull request workflow.
+- [SECURITY.md](SECURITY.md): supported versions and how to report a
+  vulnerability privately.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): Contributor Covenant 2.1.
 
-The implementation's local evidence, including precise scope and remaining
-release gates, is in [Documentation/PRODUCTION-STATUS.md](Documentation/PRODUCTION-STATUS.md).
-The historical design and decisions are recorded in
-[Documentation/IMPLEMENTATION-ROADMAP.md](Documentation/IMPLEMENTATION-ROADMAP.md)
-and [Documentation/API-DESIGN.md](Documentation/API-DESIGN.md). The font and
-license research is retained under [Spike/LicenseRelease](Spike/LicenseRelease/README.md).
+## License
 
-The Swift-Typst source is licensed under [Apache-2.0](LICENSE). Bundled and
-transitive components have their own licenses and notices.
+The Swift-Typst source is licensed under [Apache-2.0](LICENSE). Bundled fonts
+and transitive components have their own licenses; their notices, the Rust
+license inventory and the corresponding krilla source ship inside every bridge
+asset and are listed in [Notices/README.md](Notices/README.md).
 
 ## Related projects
 

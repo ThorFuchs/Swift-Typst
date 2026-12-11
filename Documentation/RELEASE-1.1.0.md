@@ -1,5 +1,12 @@
 # Releasing 1.1.0 and `bridge-v1.1.0`
 
+> **Released on 11 December 2026.** Tags `v1.1.0` and `bridge-v1.1.0` point to
+> the merge commit `802e10c`. The public assets were downloaded again and match
+> the checksums below, and a fresh Linux consumer without Rust resolved
+> `exact: "1.1.0"`, downloaded only the portable asset and compiled a document.
+> Lesson for later releases: merge the release PR before creating the tags
+> (step 4 before step 5).
+
 The branch prepares everything except the GitHub release itself. The CI run on
 the final commit builds the two bridge assets; `Package.swift` on that commit
 already contains their URLs under `bridge-v1.1.0` and their SwiftPM checksums.
@@ -41,8 +48,9 @@ runner image changes. Always upload the files whose checksums match
 5. **Create the bridge release** `bridge-v1.1.0` and upload exactly these two
    files with these names: `CTypstBridge-apple.zip`, `CTypstBridge-portable.zip`.
    Do not rename or re-zip them.
-6. **Tag the package** `1.1.0` on the same commit and publish its release with
-   the `CHANGELOG.md` section for 1.1.0.
+6. **Tag the package** with the annotated tag `v1.1.0` on the same commit, as
+   `v1.0.0` was. The GitHub release on `bridge-v1.1.0` carries the release
+   notes; no second release is needed.
 7. **Verify from a clean consumer** (no Rust, no local artifact), for example
    a new SwiftPM package or an Xcode project that depends on
    `https://github.com/ThorFuchs/Swift-Typst.git` from `1.1.0`, on a Mac and,
@@ -64,9 +72,5 @@ the earlier run stay valid.
 
 ## Licence scope
 
-`Documentation/RELEASE-RISK-DECISION.md` records the owner's risk decision for
-the exact 1.0.0 nine-variant asset. It does not cover the 1.1.0 assets; the
-owner decides whether the same decision applies to them. The 1.1.0 assets
-contain the same Cargo.lock, krilla source and notices as 1.0.0, and no new
-third-party dependency (the SHA-256 used for the font cache is implemented in
-the repository).
+The release owner extended the krilla risk decision to the 1.1.0 assets on
+11 December 2026; see [RELEASE-RISK-DECISION.md](RELEASE-RISK-DECISION.md).

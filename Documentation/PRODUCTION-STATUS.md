@@ -1,4 +1,4 @@
-# Implementation status — 19 November 2026, updated 10 December 2026 for 1.1.0
+# Implementation status — 1.1.0 released 11 December 2026
 
 ## 1.1.0 changes and measurements (10 December 2026)
 
@@ -91,6 +91,18 @@ other hosts. CI tests both downloaded assets as SwiftPM dependencies without a
 local bridge (`apple_asset`: macOS tests, release consumer, stress, iOS
 simulator tests, Release iOS device build; `portable_asset`: Linux tests and
 release consumer).
+
+### Published release (11 December 2026)
+
+Tags `v1.1.0` and `bridge-v1.1.0` point to `802e10c`. Both public release
+assets were downloaded again and match the checksums in `Package.swift`
+(`aeeb0f23…` Apple, `0cb3bdb4…` portable). A fresh SwiftPM package on Linux
+x86_64 without Rust depended on `exact: "1.1.0"`, downloaded only
+`CTypstBridge-portable.zip`, and compiled a document with a `<vm-src>` label
+position and a `TypstFontSet`. Before the release, CI had tested both merged
+assets as dependencies on macOS, iOS (simulator tests and Release device build)
+and Linux. A fresh macOS/Xcode Cloud consumer of the public URL is to be
+checked by the release owner.
 
 ### Test coverage added in 1.1.0
 
@@ -249,7 +261,9 @@ math-font comparison are documented in
 [RELEASE-LICENSE-EVIDENCE.md](RELEASE-LICENSE-EVIDENCE.md), with next steps in
 [RELEASE-CLEARANCE-PLAN.md](RELEASE-CLEARANCE-PLAN.md).
 
-Before release:
+Open items recorded before the 1.0.0 release (the remote URL, checksum and
+fresh-consumer checks were completed for 1.0.0 and again for 1.1.0; the
+license questions remain open apart from the owner's scoped risk decision):
 
 - Resolve the specific krilla/resvg provenance and applicable obligations and
   the GUST/LPPL questions for historical source and artifacts. Verify the

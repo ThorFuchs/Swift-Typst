@@ -1,0 +1,20 @@
+name: Feature request
+description: Propose an API or capability.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Use case
+      description: What are you trying to do, and what prevents it today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed API or behaviour
+      render: swift
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
