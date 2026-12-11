@@ -2,7 +2,8 @@
 
 Thank you for helping. Bug reports, documentation fixes and focused pull
 requests are welcome. For larger changes, such as a new public API or a new
-platform, please open an issue first so the design can be agreed on.
+platform, please open an issue first so the design can be agreed on. All
+participation is subject to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Repository layout
 

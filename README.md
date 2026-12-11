@@ -170,6 +170,7 @@ ZIP packaging and release prerequisites.
 - [CONTRIBUTING.md](CONTRIBUTING.md): build, test and pull request workflow.
 - [SECURITY.md](SECURITY.md): supported versions and how to report a
   vulnerability privately.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): Contributor Covenant 2.1.
 
 ## License
 
