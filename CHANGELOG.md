@@ -3,7 +3,7 @@
 All notable changes to Swift-Typst. Versions refer to the Swift package; the
 prebuilt bridge is published under a matching `bridge-v…` release tag.
 
-## 1.1.0 — unreleased (bridge `bridge-v1.1.0`)
+## 1.1.0 — 11 December 2026 (bridge `bridge-v1.1.0`)
 
 The Swift API is source-compatible with 1.0.0. Existing calls compile and
 behave as before, except that the memoization cache is now bounded by default
@@ -62,7 +62,7 @@ behave as before, except that the memoization cache is now bounded by default
   declarations (`--release-tag`, `--apple-…`/`--portable-…`, `--local`);
   `Scripts/report-sizes.sh` records archive and linked Release binary sizes.
 
-## 1.0.0 (bridge `bridge-v1.0.0`)
+## 1.0.0 — 19 November 2026 (bridge `bridge-v1.0.0`)
 
 Initial release: synchronous in-memory Typst 0.15.1 to PDF compiler for
 macOS, iOS, Linux and WASI with structured diagnostics, packages, fonts, PDF

@@ -1,0 +1,49 @@
+name: Bug report
+description: Something compiles incorrectly, fails, crashes or is slower than expected.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Swift-Typst version
+      placeholder: "1.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      multiple: true
+      options:
+        - macOS arm64
+        - macOS x86_64
+        - iOS device
+        - iOS simulator
+        - Linux glibc
+        - Linux musl (static SDK)
+        - WASI
+    validations:
+      required: true
+  - type: input
+    id: toolchain
+    attributes:
+      label: Toolchain
+      description: Swift version, and Xcode version on Apple platforms.
+      placeholder: "Swift 6.4.2, Xcode 27.2"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: The smallest Typst source or project and the Swift call that show the problem.
+      render: swift
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behaviour
+      description: Include error codes, diagnostics and, for crashes, the backtrace.
+    validations:
+      required: true

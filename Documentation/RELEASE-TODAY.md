@@ -1,5 +1,8 @@
 # Swift-Typst: backward plan for a public V1 release
 
+> **Historical.** This plan led to the 1.0.0 release on 19 November 2026 and is
+> not maintained. Current status: [PRODUCTION-STATUS.md](PRODUCTION-STATUS.md).
+
 Planning snapshot: 19 November 2026. The desired outcome is a public SwiftPM
 package with a synchronous PDF API and prebuilt binaries for the documented
 targets. Dates, version numbers, URLs, and durations below are planning inputs,

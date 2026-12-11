@@ -42,6 +42,29 @@ are outside this krilla risk decision and must not be published by importing
 old refs or artifacts. Their prior private distribution remains a separate
 question; removing the fonts from the public candidate does not decide it.
 
+## Extension to 1.1.0 (11 December 2026)
+
+On 11 December 2026, the release owner explicitly extended the same decision,
+with the same reasoning and safeguards, to the 1.1.0 release. This is a new
+decision for the assets below, not a silent inheritance. The inputs it rests
+on are unchanged since 1.0.0:
+
+- krilla 0.8.2 crate, upstream krilla NOTICE and Cargo.lock: the same SHA-256
+  values as listed above (checked on the release commit).
+- No third-party dependency was added; the SHA-256 code used for font caching
+  is part of this repository.
+- SwiftPM release version `1.1.0`, tags `v1.1.0` and `bridge-v1.1.0` on commit
+  `802e10c`, built by CI runs 48709191556 and 48714712397 (byte-identical).
+- `https://github.com/ThorFuchs/Swift-Typst/releases/download/bridge-v1.1.0/CTypstBridge-apple.zip`,
+  SHA-256 `aeeb0f232f2b2d9e7ffe4fae03d394824e525b18b032934ed6630c1f209dddcb`.
+- `https://github.com/ThorFuchs/Swift-Typst/releases/download/bridge-v1.1.0/CTypstBridge-portable.zip`,
+  SHA-256 `0cb3bdb4104de0e6ea69eb0b32c003b585a22593e0437135ca8f4ed80cc3ccc1`.
+- Both assets carry the unmodified krilla source archive and the captured
+  notices; packaging verifies them as for 1.0.0.
+
+The machine-readable `RELEASE-RISK-DECISION.json` and the scoped public-candidate
+check remain specific to the 1.0.0 asset.
+
 Changes to krilla, its attributed code or notices, the dependency lockfile,
 included source, archive content, public-history scope, or applicable licensing
 evidence require a new review and decision. A later release must not silently
