@@ -58,6 +58,16 @@ public struct TypstPageRange: Sendable, Equatable, Codable {
     public static func page(_ number: Int) -> Self { .init(start: number, end: number) }
 }
 
+/// The PDF `Creator` metadata entry.
+public enum TypstPDFCreator: Sendable, Equatable, Hashable {
+    /// Typst's default, which names the engine and its version.
+    case automatic
+    /// Omit the entry.
+    case omitted
+    /// Use the given application name.
+    case custom(String)
+}
+
 /// PDF export settings. By default Typst emits tagged PDF with its default standard.
 public struct TypstPDFOptions: Sendable, Equatable {
     /// PDF standards requested from the exporter.
@@ -68,6 +78,14 @@ public struct TypstPDFOptions: Sendable, Equatable {
     public var pages: [TypstPageRange]?
     /// PDF creation metadata, independent of the date exposed to Typst documents.
     public var creationDate: Date?
+    /// The `Creator` metadata entry. The default names Typst and its version.
+    public var creator: TypstPDFCreator
+    /// A stable identifier for the document, such as a file UUID.
+    ///
+    /// Typst derives the PDF document ID from its hash. When `nil`, Typst
+    /// derives the ID from the document's title and authors instead. Must not
+    /// be empty.
+    public var identifier: String?
 
     /// Creates PDF export settings.
     /// - Parameters:
@@ -75,16 +93,22 @@ public struct TypstPDFOptions: Sendable, Equatable {
     ///   - tagged: Whether to produce a tagged PDF.
     ///   - pages: Optional one-based inclusive page ranges.
     ///   - creationDate: Optional PDF creation metadata timestamp.
+    ///   - creator: The `Creator` metadata entry.
+    ///   - identifier: A stable document identifier, or `nil` for Typst's default.
     public init(
         standards: [TypstPDFStandard] = [],
         tagged: Bool = true,
         pages: [TypstPageRange]? = nil,
-        creationDate: Date? = nil
+        creationDate: Date? = nil,
+        creator: TypstPDFCreator = .automatic,
+        identifier: String? = nil
     ) {
         self.standards = standards
         self.tagged = tagged
         self.pages = pages
         self.creationDate = creationDate
+        self.creator = creator
+        self.identifier = identifier
     }
 }
 
@@ -126,6 +150,25 @@ public struct TypstCompileOptions: Sendable, Equatable {
     public var pdf: TypstPDFOptions
     /// Optional bounds for supplied resources and returned PDF bytes.
     public var limits: TypstResourceLimits
+    /// How many compile generations memoized results survive without use.
+    ///
+    /// Typst memoizes intermediate results in a process-wide cache, which makes
+    /// recompiling an edited document fast. After each compile, entries that
+    /// were not used during the last `cacheRetention` compiles are evicted, as
+    /// the Typst command-line tool does. `0` clears the cache after every
+    /// compile. `nil` never evicts, which matches Swift-Typst 1.0 and lets the
+    /// cache grow with every distinct revision. The cache is shared by all
+    /// compilers in the process, so concurrent compiles also age each other's
+    /// entries. Must not be negative.
+    public var cacheRetention: Int?
+    /// Labels whose elements are located after layout.
+    ///
+    /// Every element carrying one of these labels is reported in
+    /// ``TypstCompileResult/positions``. Label names are given without angle
+    /// brackets, for example `"vm-src"` for `<vm-src>`.
+    public var labels: [String]
+    /// A token that cancels the compile between its phases.
+    public var cancellation: TypstCancellationToken?
 
     /// Creates settings for one compile.
     /// - Parameters:
@@ -133,15 +176,24 @@ public struct TypstCompileOptions: Sendable, Equatable {
     ///   - clock: The time exposed to the document.
     ///   - pdf: PDF export settings.
     ///   - limits: Optional supplied-resource and output byte limits.
+    ///   - cacheRetention: Memoization generations kept after the compile.
+    ///   - labels: Labels whose elements are located after layout.
+    ///   - cancellation: A token that cancels the compile between phases.
     public init(
         inputs: [String: String] = [:],
         clock: TypstClock = .system,
         pdf: TypstPDFOptions = .init(),
-        limits: TypstResourceLimits = .init()
+        limits: TypstResourceLimits = .init(),
+        cacheRetention: Int? = 10,
+        labels: [String] = [],
+        cancellation: TypstCancellationToken? = nil
     ) {
         self.inputs = inputs
         self.clock = clock
         self.pdf = pdf
         self.limits = limits
+        self.cacheRetention = cacheRetention
+        self.labels = labels
+        self.cancellation = cancellation
     }
 }

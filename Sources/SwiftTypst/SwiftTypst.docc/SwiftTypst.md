@@ -18,11 +18,13 @@ try result.pdf.write(to: URL(fileURLWithPath: "hello.pdf"))
 ```
 
 The published package includes a prebuilt bridge. It supports macOS, iOS, Linux,
-and WASI on the variants listed in the repository README. WASI support does not
-by itself establish support for browser hosts.
+and WASI on the variants listed in the repository README. On macOS hosts,
+SwiftPM and Xcode download only the Apple variants. WASI support does not by
+itself establish support for browser hosts.
 
 Compilation is synchronous and can be expensive. Schedule work away from the
-main actor in interactive applications. Supply all resources explicitly: the
+main actor in interactive applications. For editors that recompile on every
+change, see <doc:RepeatedCompilation>. Supply all resources explicitly: the
 compiler does not discover system fonts or fetch packages over the network.
 
 ## Topics
@@ -31,6 +33,7 @@ compiler does not discover system fonts or fetch packages over the network.
 
 - <doc:GettingStarted>
 - ``TypstCompiler``
+- ``TypstCompileResult``
 - ``TypstPDFResult``
 
 ### Documents and resources
@@ -39,11 +42,20 @@ compiler does not discover system fonts or fetch packages over the network.
 - ``TypstProject``
 - ``TypstFile``
 - ``TypstPackage``
+- ``TypstFontSet``
+
+### Editors and live previews
+
+- <doc:RepeatedCompilation>
+- ``TypstLabelPosition``
+- ``TypstJSON``
+- ``TypstCancellationToken``
 
 ### Configuration
 
 - ``TypstCompileOptions``
 - ``TypstPDFOptions``
+- ``TypstPDFCreator``
 - ``TypstPDFStandard``
 - ``TypstPageRange``
 - ``TypstClock``

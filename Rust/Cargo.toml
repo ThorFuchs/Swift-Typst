@@ -8,7 +8,7 @@ publish = false
 
 [lib]
 name = "swift_typst_bridge"
-crate-type = ["staticlib", "rlib"]
+crate-type = ["staticlib"]
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
@@ -18,3 +18,15 @@ typst = "=0.15.1"
 typst-layout = "=0.15.1"
 typst-pdf = "=0.15.1"
 typst-assets = "=0.15.1"
+
+# Measured in Documentation/PRODUCTION-STATUS.md ("Release profile"). Fat LTO
+# with one codegen unit cuts the archive by about 59 % and the stripped
+# consumer by about 13 % at unchanged speed; opt-level "s" saved another 14 %
+# but made recompiles 10-20 % slower, so the default opt-level 3 is kept.
+# The staticlib-only crate type is required: with an additional rlib, rustc
+# skips LTO. Unwinding stays enabled: the FFI entry points catch panics.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+opt-level = 3
+panic = "unwind"

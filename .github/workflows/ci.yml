@@ -59,13 +59,20 @@ jobs:
           python3 Scripts/collect-license-evidence.py --check < "$RUNNER_TEMP/cargo-metadata.json"
       - name: Build bridge and artifact
         run: sh Scripts/build-artifact.sh '${{ matrix.target }}'
+      - name: Test Rust bridge
+        run: cargo test --manifest-path Rust/Cargo.toml --locked
       - name: Test production API
         run: swift test
       - name: Test separate SwiftPM consumer
         run: swift run --package-path Tests/Consumer Consumer
-      - name: Exercise repeated and concurrent compiles
-        if: matrix.triple == 'arm64-apple-macosx'
-        run: swift run --package-path Tests/Stress -c release Stress
+      - name: Record bridge and release consumer sizes
+        run: sh Scripts/report-sizes.sh '${{ matrix.triple }}'
+      - name: Exercise repeated, concurrent and distinct-revision compiles
+        if: matrix.triple == 'arm64-apple-macosx' || matrix.triple == 'x86_64-unknown-linux-gnu'
+        run: |
+          swift run --package-path Tests/Stress -c release Stress
+          swift run --package-path Tests/Stress -c release Stress benchmark
+          swift run --package-path Tests/Stress -c release Stress revisions 300
       - name: Package tested variant
         run: python3 Scripts/package-artifact.py .build/CTypstBridge.zip --require '${{ matrix.triple }}'
       - name: Test zipped SwiftPM dependency
@@ -104,10 +111,11 @@ jobs:
         run: |
           device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in d.items() if k.endswith("iOS-27-2") for x in v if x["isAvailable"] and "iPhone" in x["name"]))')
           env -u TOOLCHAINS xcodebuild -project Tests/iOS/TypstProductionConsumer.xcodeproj -scheme TypstProductionConsumer -destination "platform=iOS Simulator,id=$device" CODE_SIGNING_ALLOWED=NO test
-      - name: Build device bridge and unsigned app
+      - name: Build device bridge and unsigned Release app
         run: |
           sh Scripts/build-artifact.sh aarch64-apple-ios
-          env -u TOOLCHAINS xcodebuild -project Tests/iOS/TypstProductionConsumer.xcodeproj -scheme TypstProductionConsumer -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+          env -u TOOLCHAINS xcodebuild -project Tests/iOS/TypstProductionConsumer.xcodeproj -scheme TypstProductionConsumer -configuration Release -destination 'generic/platform=iOS' -derivedDataPath .build/ios-derived CODE_SIGNING_ALLOWED=NO build
+          sh Scripts/report-sizes.sh arm64-apple-ios .build/ios-derived/Build/Products/Release-iphoneos/TypstProductionConsumer.app/TypstProductionConsumer
       - name: Verify license evidence and package variants
         run: |
           cargo metadata --manifest-path Rust/Cargo.toml --locked --format-version 1 > "$RUNNER_TEMP/cargo-metadata.json"
@@ -223,15 +231,79 @@ jobs:
           path: .build/ci-variants
       - name: Test artifact and license gate tooling
         run: python3 -m unittest discover -s Tests -p 'test_*.py' -v
-      - name: Merge and verify variants
+      - name: Build Apple and portable release assets
         run: |
-          python3 Scripts/merge-artifacts.py .build/merged/CTypstBridge.artifactbundle .build/ci-variants/bridge-*/CTypstBridge.zip
-          python3 Scripts/package-artifact.py .build/CTypstBridge-combined.zip --bundle .build/merged/CTypstBridge.artifactbundle --require arm64-apple-macosx --require x86_64-apple-macosx --require arm64-apple-ios --require arm64-apple-ios-simulator --require x86_64-unknown-linux-gnu --require aarch64-unknown-linux-gnu --require x86_64-swift-linux-musl --require aarch64-swift-linux-musl --require wasm32-unknown-wasip1
+          python3 Scripts/make-release-assets.py .build/ci-variants --output .build/release-assets --tag bridge-v1.1.0
+          cat .build/release-assets/RELEASE-ASSETS.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: bridge-combined-candidate
-          path: .build/CTypstBridge-combined.zip
+          name: release-asset-apple
+          path: |
+            .build/release-assets/CTypstBridge-apple.zip
+            .build/release-assets/SHA256SUMS
+            .build/release-assets/RELEASE-ASSETS.md
           if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-asset-portable
+          path: |
+            .build/release-assets/CTypstBridge-portable.zip
+            .build/release-assets/SHA256SUMS
+            .build/release-assets/RELEASE-ASSETS.md
+          if-no-files-found: error
+  apple_asset:
+    # Consumes the merged Apple-only ZIP as SwiftPM, Xcode and Xcode Cloud do
+    # on a macOS host, without building the bridge.
+    needs: [combine]
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-asset-apple
+          path: .build/release-assets
+      - name: Use the downloaded Apple asset
+        run: |
+          cp .build/release-assets/CTypstBridge-apple.zip CTypstBridge-apple.zip
+          python3 Scripts/configure-binary-target.py --apple-path CTypstBridge-apple.zip --portable-path CTypstBridge-portable.zip
+          test "$(env -u TOOLCHAINS xcrun swift package compute-checksum CTypstBridge-apple.zip)" = "$(awk '$2 == "CTypstBridge-apple.zip" {print $1}' .build/release-assets/SHA256SUMS)"
+          ls -l CTypstBridge-apple.zip
+      - name: Test macOS consumers against the asset
+        run: |
+          env -u TOOLCHAINS xcrun swift test
+          env -u TOOLCHAINS xcrun swift run --package-path Tests/Consumer -c release Consumer
+          env -u TOOLCHAINS xcrun swift run --package-path Tests/Stress -c release Stress
+      - name: Test iOS simulator and build Release device app against the asset
+        run: |
+          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in d.items() if k.endswith("iOS-27-2") for x in v if x["isAvailable"] and "iPhone" in x["name"]))')
+          env -u TOOLCHAINS xcodebuild -project Tests/iOS/TypstProductionConsumer.xcodeproj -scheme TypstProductionConsumer -destination "platform=iOS Simulator,id=$device" CODE_SIGNING_ALLOWED=NO test
+          env -u TOOLCHAINS xcodebuild -project Tests/iOS/TypstProductionConsumer.xcodeproj -scheme TypstProductionConsumer -configuration Release -destination 'generic/platform=iOS' -derivedDataPath .build/ios-derived CODE_SIGNING_ALLOWED=NO build
+          sh Scripts/report-sizes.sh arm64-apple-ios .build/ios-derived/Build/Products/Release-iphoneos/TypstProductionConsumer.app/TypstProductionConsumer
+  portable_asset:
+    needs: [combine]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-asset-portable
+          path: .build/release-assets
+      - name: Refresh Linux package lists
+        run: sudo apt-get update -o Acquire::Retries=3
+      - uses: tryswift/setup-swift@ce5fe39afee72fd792fabab6db8ec3005962daf7 # v1
+        with:
+          swift-version: '6.4.2'
+      - name: Test Linux consumers against the portable asset
+        run: |
+          (cd .build/release-assets && sha256sum -c --ignore-missing SHA256SUMS)
+          cp .build/release-assets/CTypstBridge-portable.zip CTypstBridge-portable.zip
+          python3 Scripts/configure-binary-target.py --apple-path CTypstBridge-apple.zip --portable-path CTypstBridge-portable.zip
+          swift test
+          swift run --package-path Tests/Consumer -c release Consumer
   release_gate:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_gate }}
     needs: [combine]

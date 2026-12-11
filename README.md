@@ -15,7 +15,7 @@ Swift 6.4.2 interface to the embedded Typst 0.15.1 compiler. Version 1 focuses
 on compiling in-memory projects to PDF; editor/IDE APIs and other exports are
 outside its current scope. Calls are synchronous and do not invoke a subprocess.
 
-> **Platform scope:** version 1.0.0 supports the platform variants and WASI host
+> **Platform scope:** version 1.1.0 supports the platform variants and WASI host
 > described below. Browser hosting, remaining license uncertainty and validation
 > limits are documented in
 > [Documentation/PRODUCTION-STATUS.md](Documentation/PRODUCTION-STATUS.md).
@@ -41,12 +41,17 @@ the previews. Names, contact details and data in the examples are fictional.
 Add the package to a SwiftPM manifest. The SwiftPM version is the [v1.0.0 tag](https://github.com/ThorFuchs/Swift-Typst/tree/v1.0.0); the separately published [bridge-v1.0.0 release](https://github.com/ThorFuchs/Swift-Typst/releases/tag/bridge-v1.0.0) carries the binary bridge. These are different release identities:
 
 ```swift
-.package(url: "https://github.com/ThorFuchs/Swift-Typst.git", from: "1.0.0")
+.package(url: "https://github.com/ThorFuchs/Swift-Typst.git", from: "1.1.0")
 ```
 
 Use the `SwiftTypst` product from the `Swift-Typst` package. The release
 manifest selects a checksum-pinned prebuilt bridge; a supported consumer does
-not need Rust or manual linker flags.
+not need Rust or manual linker flags. The bridge ships as two release assets:
+on macOS hosts (Xcode, Xcode Cloud, SwiftPM on a Mac) SwiftPM downloads only
+`CTypstBridge-apple.zip` with the macOS arm64/x86_64 and iOS device/simulator
+variants; other hosts download `CTypstBridge-portable.zip` with the Linux glibc
+and musl (arm64/x86_64) and WASI variants. Building for Linux or WASI from a Mac
+therefore needs a locally built bridge.
 
 ## Compile a document
 
@@ -72,8 +77,8 @@ let result = try TypstCompiler().compilePDF(project, options: options)
 ```
 
 Additional fonts, in-memory Typst packages, fixed/unavailable clocks, PDF
-standards, page ranges and byte limits are available through the public value
-types. `TypstError` contains a stable wrapper error code and structured Typst
+standards, page ranges, PDF creator/identifier metadata and byte limits are
+available through the public value types. `TypstError` contains a stable wrapper error code and structured Typst
 diagnostics. Source ranges are zero-based, half-open UTF-8 byte offsets;
 package paths include their package identity. Warnings accompany successful
 PDFs. Page selection in Typst 0.15.1 requires `tagged: false`.
@@ -82,8 +87,8 @@ The compiler runs synchronously. In interactive apps schedule it away from the
 main actor; independent calls can be made concurrently. The byte limits cover
 the sum of supplied file/font bytes and the returned PDF respectively. The
 output limit is checked *after* export, and neither limit bounds peak memory or
-execution time. Cancellation, hard resource isolation, network fetching, system
-font discovery and a general-purpose sandbox are not provided. Supply all
+execution time. Preemptive cancellation, hard resource isolation, network
+fetching, system font discovery and a general-purpose sandbox are not provided. Supply all
 needed files, packages and fonts explicitly. The pinned bundled set contains
 Libertinus Serif, STIX Two text and math, and DejaVu Sans Mono; its license
 notices are included in the generated artifact. STIX Two Math is the default
@@ -96,6 +101,39 @@ The krilla/resvg provenance and historical font distribution questions remain
 documented in [Notices/README.md](Notices/README.md). The release owner's
 scoped decision on the remaining krilla risk is recorded in
 [RELEASE-RISK-DECISION.md](Documentation/RELEASE-RISK-DECISION.md).
+
+## Editors and live previews
+
+Apps that recompile on every edit should reuse a font set, keep the default
+bounded memoization cache, and can locate source blocks in the layout:
+
+```swift
+let fonts = try TypstFontSet(data: [interRegular, interBold])   // parsed once
+let project = TypstProject(main: "main.typ", files: ["main.typ": .text(source)], fonts: fonts)
+let token = TypstCancellationToken()                            // token.cancel() from elsewhere
+let result = try TypstCompiler().compile(project, options: .init(
+    pdf: .init(creationDate: fixedDate, creator: .custom("My App"), identifier: documentID),
+    cacheRetention: 10,          // memoized results kept for 10 compiles (default)
+    labels: ["vm-src"],          // locate every `<vm-src>` element
+    cancellation: token
+))
+for position in result.positions {   // page, x/y in pt from the top left, metadata value
+    print(position.page, position.x, position.y, position.value ?? .null)
+}
+```
+
+- **Bundled fonts** are parsed once per process; a `TypstFontSet` is parsed once
+  and passed by handle instead of being copied into every request.
+- **Memory:** after each compile, memoized results unused for `cacheRetention`
+  compiles are evicted (default 10, as in the Typst CLI; `nil` disables
+  eviction). See the measurements in
+  [PRODUCTION-STATUS](Documentation/PRODUCTION-STATUS.md).
+- **Cancellation** is cooperative: the token is checked before layout, between
+  layout and PDF export, and after export. Layout itself is not interruptible.
+- **Determinism:** with a fixed `creationDate` and `identifier`, identical input
+  produces identical PDF bytes.
+
+The DocC article *Repeated compilation in editors* has the details.
 
 ## Local build
 

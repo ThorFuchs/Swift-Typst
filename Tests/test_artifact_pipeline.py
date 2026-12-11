@@ -77,6 +77,40 @@ class ArtifactPipelineTests(unittest.TestCase):
             failed = self.run_script("package-artifact.py", temp / "modified.zip", "--bundle", bundle, check=False)
             self.assertNotEqual(failed.returncode, 0)
 
+    def test_release_assets_split_apple_and_portable_variants(self):
+        apple = ["arm64-apple-macosx", "x86_64-apple-macosx", "arm64-apple-ios", "arm64-apple-ios-simulator"]
+        portable = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "x86_64-swift-linux-musl",
+                    "aarch64-swift-linux-musl", "wasm32-unknown-wasip1"]
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            variants = temp / "variants"
+            variants.mkdir()
+            for triple in apple + portable:
+                fixture(variants / f"{triple}.zip", triple, triple.encode())
+            outputs = []
+            for name in ("first", "second"):
+                out = temp / name
+                result = self.run_script("make-release-assets.py", variants, "--output", out, "--tag", "bridge-v9")
+                self.assertIn("--release-tag bridge-v9 --apple-checksum", result.stdout)
+                outputs.append(out)
+            for asset in ("CTypstBridge-apple.zip", "CTypstBridge-portable.zip", "SHA256SUMS"):
+                self.assertEqual((outputs[0] / asset).read_bytes(), (outputs[1] / asset).read_bytes(), asset)
+            for asset, expected in (("CTypstBridge-apple.zip", apple), ("CTypstBridge-portable.zip", portable)):
+                with zipfile.ZipFile(outputs[0] / asset) as archive:
+                    info = json.loads(archive.read(PREFIX + "info.json"))
+                    found = [v["supportedTriples"][0] for v in info["artifacts"]["CTypstBridge"]["variants"]]
+                    self.assertEqual(sorted(found), sorted(expected))
+                    self.assertIn(PREFIX + "notices/Source/krilla/krilla-0.8.2.crate", archive.namelist())
+                self.assertIn(f"{sha((outputs[0] / asset).read_bytes())}  {asset}",
+                              (outputs[0] / "SHA256SUMS").read_text())
+            (variants / "x86_64-apple-macosx.zip").unlink()
+            failed = self.run_script("make-release-assets.py", variants, "--output", temp / "missing", check=False)
+            self.assertNotEqual(failed.returncode, 0)
+            only = self.run_script("make-release-assets.py", variants, "--output", temp / "portable",
+                                   "--only", "portable")
+            self.assertNotIn("configure-binary-target", only.stdout)
+            self.assertFalse((temp / "portable" / "CTypstBridge-apple.zip").exists())
+
     def test_packaging_rejects_missing_krilla_source_in_bundle(self):
         with tempfile.TemporaryDirectory() as temp:
             temp = Path(temp)

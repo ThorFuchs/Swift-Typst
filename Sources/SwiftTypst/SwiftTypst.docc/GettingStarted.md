@@ -12,7 +12,7 @@ In your Swift package manifest, add the dependency:
 
 Add the `SwiftTypst` product to your target's dependencies. The binary bridge
 is delivered by SwiftPM; supported consumers don't need Rust or custom linker
-flags. The first download includes multiple platform variants.
+flags. On a Mac, Xcode and SwiftPM download only the macOS and iOS variants.
 
 ```swift
 .product(name: "SwiftTypst", package: "Swift-Typst")
@@ -33,8 +33,13 @@ for warning in result.warnings {
 ```
 
 The call is synchronous. In an interactive application, perform compilation
-away from the main actor. Separate calls can run concurrently; cancellation and
-hard execution time limits are not provided by the wrapper.
+away from the main actor. Separate calls can run concurrently. Cooperative
+cancellation is available through ``TypstCancellationToken``; hard execution
+time limits are not provided by the wrapper.
+
+Use ``TypstCompiler/compile(_:options:)-(TypstProject,_)`` instead of
+`compilePDF` to also receive the positions of labelled elements.
 
 For multi-file input, assets, and fonts, see <doc:ProjectsAndResources>. For
-error reporting and resource limitations, see <doc:DiagnosticsAndSafety>.
+editors and live previews, see <doc:RepeatedCompilation>. For error reporting
+and resource limitations, see <doc:DiagnosticsAndSafety>.

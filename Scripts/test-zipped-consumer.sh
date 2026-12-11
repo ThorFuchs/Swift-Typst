@@ -17,8 +17,8 @@ from pathlib import Path
 import sys
 source = Path(sys.argv[1]).read_text()
 old = 'path: "Artifacts/CTypstBridge.artifactbundle"'
-if source.count(old) != 1:
-    raise SystemExit("Unexpected package binary target declaration")
+if source.count(old) != 2:
+    raise SystemExit("Expected local apple and portable binary target declarations")
 Path(sys.argv[2]).write_text(source.replace(old, 'path: "CTypstBridge.zip"'))
 PY
 # Do not add Cargo or arbitrary user tool directories to the consumer's PATH.

@@ -25,8 +25,11 @@ remote packages: provide all needed resources in the project.
 
 ## Include fonts and packages
 
-Set ``TypstProject/fonts`` to the bytes of additional OpenType or TrueType
-fonts. These are searched before the bundled fonts. Set
+Create a ``TypstFontSet`` from the bytes of additional OpenType or TrueType
+fonts and pass it as `fonts:`; the set is parsed once and can be reused for
+every compile. ``TypstProject/fonts`` also accepts raw font data, which is
+processed on each compile. Supplied fonts are searched before the bundled
+fonts. Set
 ``TypstProject/useBundledFonts`` to `false` to use only supplied fonts.
 The bundled selection includes Libertinus Serif, STIX Two Text and Math, and
 DejaVu Sans Mono. Font choices affect layout, glyph coverage, and PDF text
@@ -38,8 +41,8 @@ provided. See the repository's example gallery for complete document sources.
 
 ## Configure PDF output
 
-``TypstPDFOptions`` selects PDF standards, tagging, creation metadata, and
-optional page ranges. Page numbers are one-based. With Typst 0.15.1, page
+``TypstPDFOptions`` selects PDF standards, tagging, creation metadata, the
+`Creator` entry, a stable document identifier, and optional page ranges. Page numbers are one-based. With Typst 0.15.1, page
 selection requires `tagged: false`:
 
 ```swift
