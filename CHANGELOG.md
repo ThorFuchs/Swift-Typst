@@ -43,13 +43,18 @@ behave as before, except that the memoization cache is now bounded by default
   `cacheRetention: nil` for the unbounded 1.0 behaviour.
 - Performance: the bundled fonts and their font book are parsed once per
   process instead of on every call; the standard library is reused for
-  consecutive compiles with the same inputs.
-- Release profile: fat LTO and a single codegen unit (`panic = "unwind"` is
-  kept for the FFI boundary). See PRODUCTION-STATUS for measured sizes.
+  consecutive compiles with the same inputs. Small documents compile in about
+  0.6 ms instead of 2.5 ms, edits of a 60-block document in 4.6 ms instead of
+  7.0 ms (Linux x86_64). 1,000 distinct revisions stay at 65 MB resident
+  instead of growing to 920 MB.
+- Release profile: fat LTO, a single codegen unit and a staticlib-only crate
+  (`panic = "unwind"` is kept for the FFI boundary). macOS arm64 bridge archive
+  132.5 → 53.4 MB, linked Release consumer 49.1 → 40.3 MB, iOS Release app
+  binary 48.2 → 39.8 MB at unchanged speed. See PRODUCTION-STATUS.
 - Distribution: the bridge is split into `CTypstBridge-apple.zip` (macOS
   arm64/x86_64, iOS device and simulator arm64) and `CTypstBridge-portable.zip`
   (Linux glibc and musl arm64/x86_64, WASI). `Package.swift` selects the Apple
-  asset on macOS hosts, so Xcode and Xcode Cloud no longer download the
+  asset on macOS hosts, so Xcode and Xcode Cloud download 79 MiB instead of the
   406 MB all-platform archive. Building for Linux or WASI on a Mac requires a
   locally built bridge.
 - Tooling: `Scripts/make-release-assets.py` builds both assets with

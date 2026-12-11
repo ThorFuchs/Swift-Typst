@@ -4,11 +4,24 @@ The branch prepares everything except the GitHub release itself. The CI run on
 the final commit builds the two bridge assets; `Package.swift` on that commit
 already contains their URLs under `bridge-v1.1.0` and their SwiftPM checksums.
 
+Prepared assets: CI [run 48709191556](https://github.com/ThorFuchs/Swift-Typst/actions/runs/48709191556)
+(commit `21c7f03`). Its `Package.swift` checksums:
+
+| Asset | Size | SHA-256 |
+| --- | ---: | --- |
+| `CTypstBridge-apple.zip` | 79.4 MiB | `aeeb0f232f2b2d9e7ffe4fae03d394824e525b18b032934ed6630c1f209dddcb` |
+| `CTypstBridge-portable.zip` | 102.6 MiB | `0cb3bdb4104de0e6ea69eb0b32c003b585a22593e0437135ca8f4ed80cc3ccc1` |
+
+Later runs rebuild the assets; their checksums can differ if a toolchain or
+runner image changes. Always upload the files whose checksums match
+`Package.swift`. GitHub keeps workflow artifacts for 90 days.
+
 ## Steps for the owner
 
-1. **Pick the CI run.** Open the *Build and test* run of the final commit on
-   the release branch. All jobs must be green, including `apple_asset` and
-   `portable_asset`, which test the merged ZIPs as SwiftPM/Xcode dependencies.
+1. **Pick the CI run.** Use run 48709191556 above (or a later green run whose
+   `combine` summary shows the same checksums). All jobs must be green,
+   including `apple_asset` and `portable_asset`, which test the merged ZIPs as
+   SwiftPM/Xcode dependencies.
 2. **Download the assets.** From that run, download the artifacts
    `release-asset-apple` and `release-asset-portable` and unzip them (GitHub
    wraps each artifact in an outer ZIP). You get `CTypstBridge-apple.zip`,

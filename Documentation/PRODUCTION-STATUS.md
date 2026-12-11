@@ -59,10 +59,30 @@ reused `TypstFontSet` (created once in 22 ms) adds no per-compile font work
 
 ### Apple slice and release assets
 
-CI reports the size of each bridge archive and of the Release `Tests/Consumer`
-binary (macOS) and the Release iOS app binary (`Tests/iOS`) in the job summary
-of every run. See the 1.1.0 section of the final CI run referenced in
-[RELEASE-1.1.0.md](RELEASE-1.1.0.md) for the numbers of the published assets.
+Sizes from the CI size reports (`Scripts/report-sizes.sh`, Xcode 27.2,
+Swift 6.4.2, Rust 1.94.1). "Consumer" is `Tests/Consumer` built with
+`swift build -c release`; the iOS app is `Tests/iOS` built with
+`xcodebuild -configuration Release` for `generic/platform=iOS`; "stripped" is
+`strip -x`. 1.0 profile: [run 48672036438](https://github.com/ThorFuchs/Swift-Typst/actions/runs/48672036438),
+1.1 profile: [run 48709191556](https://github.com/ThorFuchs/Swift-Typst/actions/runs/48709191556).
+
+| Slice | Bridge `.a` 1.0 → 1.1 | Linked Release binary 1.0 → 1.1 | Stripped 1.0 → 1.1 |
+| --- | ---: | ---: | ---: |
+| macOS arm64 (consumer) | 132.5 MB → **53.4 MB** | 49.1 MB → **40.3 MB** | 41.7 MB → **34.9 MB** |
+| iOS arm64 device (Release app) | 133.2 MB → **53.6 MB** | 48.2 MB → **39.8 MB** | 40.9 MB → **34.6 MB** |
+| macOS x86_64 (consumer) | — → 53.6 MB | — → 42.6 MB | — → 37.1 MB |
+
+| Release asset | Variants | Size |
+| --- | --- | ---: |
+| 1.0 `CTypstBridge.zip` | all nine | 406.6 MB |
+| 1.1 `CTypstBridge-apple.zip` | macOS arm64/x86_64, iOS device/simulator arm64 | **79.4 MiB** |
+| 1.1 `CTypstBridge-portable.zip` | Linux glibc/musl arm64/x86_64, WASI | 102.6 MiB |
+
+The macOS x86_64 slice adds about 20 MiB to the Apple asset and is kept: it
+costs no extra CI time and keeps Intel Macs and universal builds working.
+On the macOS arm64 runner, 600 distinct revisions with the default retention
+stayed at 45.6–45.8 MB resident (300 unbounded revisions: 316 MB);
+`Stress benchmark`: cold 23.9 ms, edit 4.3 ms, edit without cache 10.9 ms.
 
 The bridge is published as two assets: `CTypstBridge-apple.zip` (macOS arm64
 and x86_64, iOS device and simulator arm64), resolved on macOS hosts, and
