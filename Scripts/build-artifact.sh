@@ -39,8 +39,16 @@ case "$target" in
 esac
 # The default release settings are recorded by Cargo.toml and the pinned toolchain.
 cargo build --manifest-path "$root/Rust/Cargo.toml" --locked --target "$target" ${cargo_profile:+"$cargo_profile"}
+archive="$target_dir/$target/$output/libswift_typst_bridge.a"
+# Apple archives export only the C API, so other Rust libraries can share the app.
+case "$target" in
+  *-apple-*)
+    sh "$root/Scripts/prelink-apple.sh" "$target" "$archive" "$target_dir/$target/$output/prelinked/libswift_typst_bridge.a"
+    archive="$target_dir/$target/$output/prelinked/libswift_typst_bridge.a"
+    ;;
+esac
 python3 "$root/Scripts/verify-bundled-fonts.py" --rust-target "$target" \
-  --archive "$target_dir/$target/$output/libswift_typst_bridge.a"
+  --archive "$archive"
 python3 "$root/Scripts/assemble-artifact.py" "$triple" \
-  "$target_dir/$target/$output/libswift_typst_bridge.a" \
+  "$archive" \
   --rust-target "$target" --rust-version "$rust_version" --profile "$profile"
