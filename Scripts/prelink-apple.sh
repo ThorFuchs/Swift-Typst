@@ -8,7 +8,7 @@
 # https://github.com/ThorFuchs/Swift-VectorKit/tree/main/Spike/LinkProbe
 # Usage: Scripts/prelink-apple.sh <rust-target> <input.a> <output.a>
 set -eu
-root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+root=$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)
 target=${1:?"Usage: prelink-apple.sh <rust-target> <input.a> <output.a>"}
 input=${2:?"Usage: prelink-apple.sh <rust-target> <input.a> <output.a>"}
 output=${3:?"Usage: prelink-apple.sh <rust-target> <input.a> <output.a>"}
@@ -35,9 +35,24 @@ xcrun clang -target "$triple" -isysroot "$sysroot" -r -nostdlib \
   -Wl,-exported_symbols_list,"$work/exports.txt" -Wl,-all_load "$input" \
   -o "$work/swift_typst_bridge.o"
 mkdir -p "$(dirname "$output")"
+exported_symbols() {
+  nm -gU "$1" | awk 'NF == 3 { print $3 }' | sort
+}
+if [ "$(exported_symbols "$work/swift_typst_bridge.o")" != "$(cat "$work/exports.txt")" ]; then
+  # Seen with the default Xcode of the macOS 26 Intel runner image: the relocatable
+  # link ignores the export list. Report what it produced, then link without the
+  # list and make every symbol but the C API private with nmedit instead.
+  echo "The linker did not apply the export list for $target ($(xcrun ld -v 2>&1 | head -1)):" >&2
+  exported_symbols "$work/swift_typst_bridge.o" | head -5 >&2
+  nm -m "$work/swift_typst_bridge.o" | grep -E ' _swift_typst_compile$' >&2 || echo "_swift_typst_compile is missing" >&2
+  xcrun clang -target "$triple" -isysroot "$sysroot" -r -nostdlib -Wl,-all_load "$input" \
+    -o "$work/swift_typst_bridge.o"
+  xcrun nmedit -s "$work/exports.txt" "$work/swift_typst_bridge.o"
+  echo "Retried with nmedit." >&2
+fi
 rm -f "$output"
 xcrun libtool -static -o "$output" "$work/swift_typst_bridge.o" 2>/dev/null
-exported=$(nm -gU "$output" | awk 'NF == 3 { print $3 }' | sort)
+exported=$(exported_symbols "$output")
 if [ "$exported" != "$(cat "$work/exports.txt")" ]; then
   echo "The prelinked archive exports other symbols than the header declares:" >&2
   printf '%s\n' "$exported" | diff - "$work/exports.txt" >&2 || true
