@@ -6,7 +6,7 @@ variants, used on macOS hosts) and `portableBridge` (Linux and WASI variants,
 used on other hosts).
 
     configure-binary-target.py --local
-    configure-binary-target.py --release-tag bridge-v1.1.0 \\
+    configure-binary-target.py --release-tag bridge-v1.2.0 \\
         --apple-checksum <sha256> --portable-checksum <sha256>
     configure-binary-target.py --apple-url <url> --apple-checksum <sha256> \\
         --portable-url <url> --portable-checksum <sha256>

@@ -3,7 +3,11 @@
 All notable changes to Swift-Typst. Versions refer to the Swift package; the
 prebuilt bridge is published under a matching `bridge-v…` release tag.
 
-## Unreleased
+## 1.2.0 — unreleased (bridge `bridge-v1.2.0`)
+
+The Swift API and the Typst compiler are unchanged from 1.1.0; only the
+prebuilt bridge archives change. Use 1.2.0 to link Swift-Typst into an app
+together with other Rust-based packages.
 
 ### Changed
 
@@ -13,7 +17,10 @@ prebuilt bridge is published under a matching `bridge-v…` release tag.
   with other Rust-based packages such as Swift-VectorKit; before, the link
   failed with duplicate symbols like `_rust_eh_personality`. The build fails if
   the exported symbols differ from the header. Linux and WASI archives are
-  unchanged. Takes effect with the next bridge release.
+  unchanged.
+- The prelinking falls back to linking the extracted archive members when a
+  linker skips part of the archive, as the default Xcode of the macOS 26 Intel
+  runner image did.
 
 ## 1.1.0 — 11 December 2026 (bridge `bridge-v1.1.0`)
 

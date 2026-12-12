@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the two bridge release assets from individually packaged variants.
 
-    make-release-assets.py <variant ZIPs or directories...> --output <dir> [--tag bridge-v1.1.0]
+    make-release-assets.py <variant ZIPs or directories...> --output <dir> [--tag bridge-v1.2.0]
 
 Writes, deterministically:
 
@@ -57,7 +57,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("inputs", type=Path, nargs="+", help="variant ZIPs, or directories searched for *.zip")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--tag", default="bridge-v1.1.0", help="release tag used in the printed instructions")
+    parser.add_argument("--tag", default="bridge-v1.2.0", help="release tag used in the printed instructions")
     parser.add_argument("--only", choices=sorted(GROUPS), action="append", help="build only these groups")
     args = parser.parse_args()
     groups = {name: GROUPS[name] for name in (args.only or GROUPS)}
