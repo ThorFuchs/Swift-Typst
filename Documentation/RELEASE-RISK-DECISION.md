@@ -71,12 +71,12 @@ evidence require a new review and decision. A later release must not silently
 inherit this decision. See [the distribution proposal](KRILLA-DISTRIBUTION-PROPOSAL.md)
 and [license evidence](RELEASE-LICENSE-EVIDENCE.md).
 
-## Extension to 1.2.0 (pending the owner's confirmation)
+## Extension to 1.2.0 (12 December 2026)
 
-Proposed: the release owner extends the same decision, with the same reasoning
-and safeguards, to the 1.2.0 release. Like the extension to 1.1.0, this must be
-a new, explicit decision for the assets below; until the owner confirms it,
-1.2.0 isn't covered. The inputs are unchanged since 1.0.0:
+On 12 December 2026, the release owner explicitly extended the same decision,
+with the same reasoning and safeguards, to the 1.2.0 release. This is a new
+decision for the assets below, not a silent inheritance. The inputs it rests
+on are unchanged since 1.0.0:
 
 - krilla 0.8.2 crate, upstream krilla NOTICE and Cargo.lock: the same SHA-256
   values as listed above (`Rust/Cargo.lock` checked on the release branch).

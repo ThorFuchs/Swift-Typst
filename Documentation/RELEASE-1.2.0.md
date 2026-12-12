@@ -19,11 +19,10 @@ Prepared assets: CI run _to be filled in_ (commit _to be filled in_).
 Later runs rebuild the assets; their checksums can differ. Always upload the
 files whose checksums match `Package.swift`.
 
-## Before publishing
+## Licence scope
 
-The krilla risk decision must be extended to 1.2.0 by the owner; see
-[RELEASE-RISK-DECISION.md](RELEASE-RISK-DECISION.md). Record the decision date
-there and remove "pending" from the heading before step 2 below.
+The release owner extended the krilla risk decision to the 1.2.0 assets on
+12 December 2026; see [RELEASE-RISK-DECISION.md](RELEASE-RISK-DECISION.md).
 
 ## Steps for the owner
 
