@@ -25,6 +25,10 @@ trap 'rm -rf "$work"' EXIT HUP INT TERM
 # The exported symbols are the functions declared in the C header.
 grep -o 'swift_typst_[a-z_]*(' "$root/Sources/CTypstBridge/include/typst_bridge.h" \
   | tr -d '(' | sort -u | sed 's/^/_/' > "$work/exports.txt"
+# Always Xcode's default toolchain: an open-source Swift toolchain selected by
+# TOOLCHAINS brings its own clang, whose relocatable link treats the export
+# list differently.
+unset TOOLCHAINS
 sysroot=$(xcrun --sdk "$sdk" --show-sdk-path)
 # A relocatable link through the clang driver, which passes the platform version to ld.
 xcrun clang -target "$triple" -isysroot "$sysroot" -r -nostdlib \
