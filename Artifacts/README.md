@@ -58,7 +58,7 @@ the release manifest with their SwiftPM checksums:
 ```sh
 swift package compute-checksum CTypstBridge-apple.zip
 swift package compute-checksum CTypstBridge-portable.zip
-python3 Scripts/configure-binary-target.py --release-tag bridge-v1.1.0 \
+python3 Scripts/configure-binary-target.py --release-tag bridge-v1.2.0 \
   --apple-checksum '<apple-sha256>' --portable-checksum '<portable-sha256>'
 ```
 

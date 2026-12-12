@@ -233,7 +233,7 @@ jobs:
         run: python3 -m unittest discover -s Tests -p 'test_*.py' -v
       - name: Build Apple and portable release assets
         run: |
-          python3 Scripts/make-release-assets.py .build/ci-variants --output .build/release-assets --tag bridge-v1.1.0
+          python3 Scripts/make-release-assets.py .build/ci-variants --output .build/release-assets --tag bridge-v1.2.0
           cat .build/release-assets/RELEASE-ASSETS.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

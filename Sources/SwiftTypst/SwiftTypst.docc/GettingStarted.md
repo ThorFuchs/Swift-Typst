@@ -7,7 +7,7 @@ Add Swift-Typst to a package and compile a document to PDF.
 In your Swift package manifest, add the dependency:
 
 ```swift
-.package(url: "https://github.com/ThorFuchs/Swift-Typst.git", from: "1.1.0")
+.package(url: "https://github.com/ThorFuchs/Swift-Typst.git", from: "1.2.0")
 ```
 
 Add the `SwiftTypst` product to your target's dependencies. The binary bridge
