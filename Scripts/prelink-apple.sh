@@ -30,26 +30,33 @@ grep -o 'swift_typst_[a-z_]*(' "$root/Sources/CTypstBridge/include/typst_bridge.
 # list differently.
 unset TOOLCHAINS
 sysroot=$(xcrun --sdk "$sdk" --show-sdk-path)
-# A relocatable link through the clang driver, which passes the platform version to ld.
-xcrun clang -target "$triple" -isysroot "$sysroot" -r -nostdlib \
-  -Wl,-exported_symbols_list,"$work/exports.txt" -Wl,-all_load "$input" \
-  -o "$work/swift_typst_bridge.o"
-mkdir -p "$(dirname "$output")"
 exported_symbols() {
   nm -gU "$1" | awk 'NF == 3 { print $3 }' | sort
 }
+# A relocatable link through the clang driver, which passes the platform version to ld.
+relocatable() {
+  xcrun clang -target "$triple" -isysroot "$sysroot" -r -nostdlib "$@" -o "$work/swift_typst_bridge.o"
+}
+relocatable -Wl,-exported_symbols_list,"$work/exports.txt" -Wl,-all_load "$input"
 if [ "$(exported_symbols "$work/swift_typst_bridge.o")" != "$(cat "$work/exports.txt")" ]; then
-  # Seen with the default Xcode of the macOS 26 Intel runner image: the relocatable
-  # link ignores the export list. Report what it produced, then link without the
-  # list and make every symbol but the C API private with nmedit instead.
-  echo "The linker did not apply the export list for $target ($(xcrun ld -v 2>&1 | head -1)):" >&2
-  exported_symbols "$work/swift_typst_bridge.o" | head -5 >&2
-  nm -m "$work/swift_typst_bridge.o" | grep -E ' _swift_typst_compile$' >&2 || echo "_swift_typst_compile is missing" >&2
-  xcrun clang -target "$triple" -isysroot "$sysroot" -r -nostdlib -Wl,-all_load "$input" \
-    -o "$work/swift_typst_bridge.o"
-  xcrun nmedit -s "$work/exports.txt" "$work/swift_typst_bridge.o"
-  echo "Retried with nmedit." >&2
+  # Seen with the default Xcode of the macOS 26 Intel runner image: the object
+  # lacks the C API, so the linker didn't load every archive member. Report the
+  # archive, then link its extracted members directly instead of the archive.
+  echo "The relocatable link of $target lacks the C API ($(xcrun ld -v 2>&1 | head -1))." >&2
+  echo "Archive: $(ar -t "$input" | wc -l | tr -d ' ') members; C API symbols in it: $(nm -gU "$input" 2>/dev/null | grep -c ' _swift_typst_' || true)" >&2
+  duplicates=$(ar -t "$input" | sort | uniq -d)
+  [ -z "$duplicates" ] || { echo "Duplicate member names, which extraction would merge: $duplicates" >&2; exit 1; }
+  mkdir "$work/members"
+  (cd "$work/members" && ar -x "$input")
+  set -- "$work"/members/*.o
+  relocatable -Wl,-exported_symbols_list,"$work/exports.txt" "$@"
+  if [ "$(exported_symbols "$work/swift_typst_bridge.o")" != "$(cat "$work/exports.txt")" ]; then
+    echo "The export list wasn't applied either; hiding the other symbols with nmedit." >&2
+    relocatable "$@"
+    xcrun nmedit -s "$work/exports.txt" "$work/swift_typst_bridge.o"
+  fi
 fi
+mkdir -p "$(dirname "$output")"
 rm -f "$output"
 xcrun libtool -static -o "$output" "$work/swift_typst_bridge.o" 2>/dev/null
 exported=$(exported_symbols "$output")
