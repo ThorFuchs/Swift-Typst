@@ -43,6 +43,30 @@ class PublicReleaseGateTests(unittest.TestCase):
                     gate.verify_decision(root, inventory, altered)
             with self.assertRaises(ValueError):
                 gate.verify_decision(root, {"unresolved": inventory["unresolved"] + ["another finding"]}, decision)
+
+    def test_lockfile_extensions_need_an_accepted_decision(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("Notices/Source/krilla/krilla-0.8.2.crate", "Notices/Source/krilla/README.md",
+                         "Notices/Upstream/krilla/NOTICE.md", "Notices/Upstream/krilla/LICENSE_APACHE",
+                         "Notices/Upstream/krilla/LICENSE_MIT", "Notices/Upstream/krilla/MPL-2.0-reference.txt"):
+                destination = root / name
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / name, destination)
+            (root / "Rust").mkdir()
+            (root / "Rust/Cargo.lock").write_text((ROOT / "Rust/Cargo.lock").read_text() + "# changed\n")
+            lock = gate.sha_file(root / "Rust/Cargo.lock")
+            decision = json.loads((ROOT / "Documentation/RELEASE-RISK-DECISION.json").read_text())
+            decision.pop("lockfile_extensions", None)
+            inventory = {"unresolved": [gate.KRILLA_FINDING, gate.HISTORICAL_FINDING]}
+            entry = {"decision": "proposed", "decision_date": None, "source_version": "9.9.9",
+                     "cargo_lock_sha256": lock, "added": ["example 1.0.0 (MIT)"]}
+            for extensions in ([], [entry], [dict(entry, decision="accepted")],
+                               [dict(entry, decision="accepted", decision_date="2026-12-13", added=[])]):
+                with self.subTest(extensions=extensions), self.assertRaises(ValueError):
+                    gate.verify_decision(root, inventory, dict(decision, lockfile_extensions=extensions))
+            gate.verify_decision(root, inventory, dict(
+                decision, lockfile_extensions=[dict(entry, decision="accepted", decision_date="2026-12-13")]))
             (root / "Notices/Source/krilla/krilla-0.8.2.crate").write_bytes(b"changed")
             with self.assertRaises(ValueError):
                 gate.verify_decision(root, inventory, decision)

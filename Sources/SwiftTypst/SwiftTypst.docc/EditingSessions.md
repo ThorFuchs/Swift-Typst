@@ -1,0 +1,61 @@
+# Editing sessions and language services
+
+Keep a project alive between edits and answer editor queries from the same engine.
+
+## Overview
+
+``TypstCompiler`` compiles independent snapshots. An editor instead changes one
+file a keystroke at a time and asks questions about it between compiles. A
+``TypstSession`` holds the project, reparses only the changed part of a source
+and keeps the last laid-out document, so completions, hovers and jumps between
+the source and the preview come from the same engine that renders the preview.
+
+```swift
+let session = try TypstSession(
+    TypstProject(main: "main.typ", files: ["main.typ": .text(text)], fonts: fonts),
+    options: .init(inputs: ["theme": "dark"])
+)
+
+// On every edit:
+try session.setSource(newText, at: "main.typ")
+
+// Debounced, off the main actor; cancel the previous token first:
+let result = try session.compile(options: .init(cancellation: token))
+```
+
+### Offsets
+
+All offsets are UTF-8 byte offsets into the named source, as in
+``TypstDiagnostic``. Convert them to `String.Index` or UTF-16 offsets for your
+text view. An offset inside a multi-byte character is rejected.
+
+### Compiling
+
+``TypstSession/compile(options:export:)`` accepts the same options as
+``TypstCompiler``, except that `sys.inputs` are fixed when the session is
+created. Pass `export: false` when you only need diagnostics, positions and an
+up-to-date layout for queries.
+
+A compile works on a snapshot of the sources taken when it starts. Updates and
+queries made meanwhile don't wait for it. A compile that started before a newer
+one finished doesn't replace the newer layout.
+
+### Queries
+
+- ``TypstSession/completions(in:at:explicit:)`` returns candidates and the
+  offset where the text to replace starts. ``TypstCompletion/apply`` can contain
+  snippet placeholders such as `${body}`.
+- ``TypstSession/tooltip(in:at:side:)`` describes the item under the cursor,
+  including computed values such as `42` for `#answer`.
+- ``TypstSession/definition(in:at:side:)`` finds a binding in a project or
+  package file, an imported file, or a standard library item.
+- ``TypstSession/jump(page:x:y:)`` maps a click in the preview to a source
+  offset, a link or another position in the document.
+- ``TypstSession/documentPositions(in:at:)`` maps a cursor to where its text
+  appears in the preview.
+- ``TypstSession/semanticTokens(in:)`` classifies the source with Typst's own
+  parser, using the class names of Typst's HTML highlighter.
+
+Completions, hovers and definitions work on the current sources even before
+the first compile. Label completions, label hovers and the jump queries need a
+layout and use the last successful compile.

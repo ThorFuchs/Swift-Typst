@@ -1,0 +1,79 @@
+import Foundation
+import Testing
+@testable import SwiftTypst
+
+private func session(_ text: String, inputs: [String: String] = [:]) throws -> TypstSession {
+    try TypstSession(TypstProject(main: "main.typ", files: ["main.typ": .text(text)]),
+                     options: .init(inputs: inputs, clock: .unavailable))
+}
+
+@Test func sessionCompilesIncrementalEdits() throws {
+    let session = try session("Hello")
+    let first = try session.compile()
+    #expect(first.pdf.starts(with: Data("%PDF".utf8)))
+    let changed = try session.setSource("Hello, world", at: "main.typ")
+    #expect(changed.lowerBound <= 5 && changed.upperBound == 12)
+    let layout = try session.compile(export: false)
+    #expect(layout.pdf.isEmpty)
+    #expect(layout.documentPageCount == 1)
+    try session.setSource("#undefined", at: "main.typ")
+    let error = #expect(throws: TypstError.self) { try session.compile() }
+    #expect(error?.code == .compilationFailed)
+    #expect(error?.diagnostics.first?.range == TypstSourceRange(path: "main.typ", start: 1, end: 10))
+}
+
+@Test func sessionRejectsInvalidRequests() throws {
+    #expect(throws: TypstError.self) { try TypstSession(TypstProject(main: "missing.typ", files: [:])) }
+    let session = try session("Hello", inputs: ["mode": "draft"])
+    #expect(throws: TypstError.self) { try session.removeFile(at: "main.typ") }
+    #expect(throws: TypstError.self) { try session.setSource("x", at: "../escape.typ") }
+    #expect(throws: TypstError.self) { try session.completions(at: 999) }
+    #expect(throws: TypstError.self) { try session.compile(options: .init(inputs: ["mode": "final"])) }
+    _ = try session.compile(options: .init(inputs: ["mode": "draft"]))
+}
+
+@Test func sessionServesLanguageQueries() throws {
+    let text = "#let greeting = [Hi]\n#gree"
+    let session = try session(text)
+    let completions = try #require(try session.completions(at: text.utf8.count))
+    #expect(completions.from == text.utf8.count - 4)
+    let greeting = try #require(completions.completions.first { $0.label == "greeting" })
+    #expect(greeting.kind == .constant || greeting.kind == .function)
+
+    let source = "#let answer = 40 + 2\n#answer"
+    try session.setSource(source, at: "main.typ")
+    let offset = source.utf8.count - 3
+    #expect(try session.tooltip(at: offset) == .code("42"))
+    #expect(try session.definition(at: offset) == .source(TypstSourceRange(path: "main.typ", start: 5, end: 11)))
+    try session.setSource("#strong[x]", at: "main.typ")
+    #expect(try session.definition(at: 3) == .standardLibrary(name: "strong"))
+
+    let tokens = try session.semanticTokens()
+    #expect(tokens.contains(TypstSemanticToken(start: 0, end: 7, tag: "func")))
+}
+
+@Test func sessionMapsBetweenSourceAndLayout() throws {
+    let text = "= Title\n\nSome body text."
+    let session = try session(text)
+    #expect(try session.documentPositions(at: 12).isEmpty)
+    #expect(try session.jump(page: 1, x: 100, y: 100) == nil)
+    _ = try session.compile(export: false)
+    let position = try #require(try session.documentPositions(at: 12).first)
+    #expect(position.page == 1)
+    let jump = try #require(try session.jump(page: 1, x: position.x + 1, y: position.y - 2))
+    guard case .source(let path, let offset) = jump else { Issue.record("unexpected \(jump)"); return }
+    #expect(path == "main.typ")
+    #expect((9..<text.utf8.count).contains(offset))
+}
+
+@Test func sessionAddsFilesAndHonoursCancellation() throws {
+    let session = try session("#include \"chapter.typ\"")
+    #expect(throws: TypstError.self) { try session.compile() }
+    try session.setFile(.text("Chapter"), at: "chapter.typ")
+    _ = try session.compile()
+    let token = TypstCancellationToken()
+    token.cancel()
+    let error = #expect(throws: TypstError.self) { try session.compile(options: .init(cancellation: token)) }
+    #expect(error?.code == .cancelled)
+    try session.setClock(.fixed(Date(timeIntervalSince1970: 0), localOffsetSeconds: 0))
+}

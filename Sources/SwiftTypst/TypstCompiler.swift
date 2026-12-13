@@ -77,6 +77,31 @@ public struct TypstCompiler: Sendable {
         _ project: TypstProject,
         options: TypstCompileOptions = .init()
     ) throws -> TypstCompileResult {
+        let request = try Self.encodeRequest(project, options: options)
+        var blob = request.blob
+        // Rust requires non-null pointers even for empty buffers.
+        let blobLength = blob.count
+        if blob.isEmpty { blob.append(0) }
+        let encoded = request.json
+        let fontStorage = project.fontSet?.storage
+        let token = options.cancellation
+        let handle = withExtendedLifetime((fontStorage, token)) {
+            encoded.withUnsafeBytes { requestBytes in
+                blob.withUnsafeBytes { blobBytes in
+                    swift_typst_compile_with(
+                        requestBytes.bindMemory(to: UInt8.self).baseAddress, encoded.count,
+                        blobBytes.bindMemory(to: UInt8.self).baseAddress, blobLength,
+                        fontStorage?.handle, token?.handle
+                    )
+                }
+            }
+        }
+        return try Self.compileResult(handle, limits: options.limits)
+    }
+
+    /// Validates options and lays a project out as bridge request JSON plus
+    /// one contiguous byte blob.
+    static func encodeRequest(_ project: TypstProject, options: TypstCompileOptions) throws -> (json: Data, blob: Data) {
         guard (options.limits.maximumResourceBytes ?? 0) >= 0,
               (options.limits.maximumPDFBytes ?? 0) >= 0 else {
             throw TypstError(.invalidRequest, message: "Resource limits must be nonnegative")
@@ -128,68 +153,63 @@ public struct TypstCompiler: Sendable {
             inputs: options.inputs,
             clockUnixSeconds: clock,
             localOffsetSeconds: offset,
-            pdf: .init(
-                standards: options.pdf.standards.map(\.rawValue),
-                tagged: options.pdf.tagged,
-                pageRanges: options.pdf.pages,
-                creationTimestamp: try options.pdf.creationDate.map(Self.seconds),
-                creatorMode: options.pdf.creator.mode,
-                creator: options.pdf.creator.name,
-                ident: options.pdf.identifier
-            ),
+            pdf: try Self.pdf(options.pdf),
             cacheRetention: options.cacheRetention,
             labels: options.labels
         )
+        return (try Self.encode(request), blob)
+    }
+
+    static func pdf(_ options: TypstPDFOptions) throws -> PDFRequest {
+        PDFRequest(
+            standards: options.standards.map(\.rawValue),
+            tagged: options.tagged,
+            pageRanges: options.pages,
+            creationTimestamp: try options.creationDate.map(Self.seconds),
+            creatorMode: options.creator.mode,
+            creator: options.creator.name,
+            ident: options.identifier
+        )
+    }
+
+    static func encode(_ value: some Encodable) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
-        let encoded: Data
         do {
-            encoded = try encoder.encode(request)
+            return try encoder.encode(value)
         } catch {
-            throw TypstError(.bridgeError, message: "Failed to encode the compile request: \(error)")
+            throw TypstError(.bridgeError, message: "Failed to encode the bridge request: \(error)")
         }
+    }
 
-        // Rust requires non-null pointers even for empty buffers.
-        let blobLength = blob.count
-        if blob.isEmpty { blob.append(0) }
-        let fontStorage = project.fontSet?.storage
-        let token = options.cancellation
-        let handle = withExtendedLifetime((fontStorage, token)) {
-            encoded.withUnsafeBytes { requestBytes in
-                blob.withUnsafeBytes { blobBytes in
-                    swift_typst_compile_with(
-                        requestBytes.bindMemory(to: UInt8.self).baseAddress, encoded.count,
-                        blobBytes.bindMemory(to: UInt8.self).baseAddress, blobLength,
-                        fontStorage?.handle, token?.handle
-                    )
-                }
-            }
-        }
+    /// Reads, frees and decodes a bridge result's JSON metadata.
+    static func metadata<T: Decodable>(_ handle: OpaquePointer?, as type: T.Type) throws -> (T, Data) {
         guard let handle else { throw TypstError(.bridgeError, message: "Failed to create a bridge result") }
         defer { swift_typst_result_free(handle) }
-
         guard let metadataPointer = swift_typst_metadata_data(handle) else {
             throw TypstError(.bridgeError, message: "Bridge returned invalid metadata")
         }
         let metadataBytes = Data(bytes: metadataPointer, count: swift_typst_metadata_length(handle))
-        let metadata: Metadata
+        let pdf = swift_typst_pdf_data(handle).map { Data(bytes: $0, count: swift_typst_pdf_length(handle)) } ?? Data()
         do {
-            metadata = try JSONDecoder().decode(Metadata.self, from: metadataBytes)
+            return (try JSONDecoder().decode(T.self, from: metadataBytes), pdf)
         } catch {
             throw TypstError(.bridgeError, message: "Failed to decode bridge metadata: \(error)")
         }
+    }
+
+    /// Converts a compile result handle, which this call frees.
+    static func compileResult(_ handle: OpaquePointer?, limits: TypstResourceLimits) throws -> TypstCompileResult {
+        if let handle, let maximum = limits.maximumPDFBytes, swift_typst_pdf_length(handle) > maximum {
+            swift_typst_result_free(handle)
+            throw TypstError(.resourceLimitExceeded, message: "PDF exceeds the configured limit")
+        }
+        let (metadata, pdf) = try Self.metadata(handle, as: Metadata.self)
         guard metadata.status == "ok" else {
             throw TypstError(.init(rawValue: metadata.status), message: metadata.message, diagnostics: metadata.diagnostics)
         }
-        let pdfLength = swift_typst_pdf_length(handle)
-        guard options.limits.maximumPDFBytes.map({ pdfLength <= $0 }) ?? true else {
-            throw TypstError(.resourceLimitExceeded, message: "PDF exceeds the configured limit")
-        }
-        guard let pdfPointer = swift_typst_pdf_data(handle) else {
-            throw TypstError(.bridgeError, message: "Bridge returned invalid PDF data")
-        }
         return TypstCompileResult(
-            pdf: Data(bytes: pdfPointer, count: pdfLength),
+            pdf: pdf,
             pageCount: metadata.pageCount,
             documentPageCount: metadata.documentPageCount,
             warnings: metadata.diagnostics,
@@ -201,7 +221,7 @@ public struct TypstCompiler: Sendable {
         TypstProject(main: "main.typ", files: ["main.typ": .text(source)])
     }
 
-    private static func seconds(_ date: Date) throws -> Int64 {
+    static func seconds(_ date: Date) throws -> Int64 {
         let value = date.timeIntervalSince1970.rounded(.down)
         guard value.isFinite, value >= Double(Int64.min), value < Double(Int64.max) else {
             throw TypstError(.invalidRequest, message: "Date is outside the supported timestamp range")
@@ -209,7 +229,7 @@ public struct TypstCompiler: Sendable {
         return Int64(value)
     }
 
-    private static func clock(_ clock: TypstClock) throws -> (Int64?, Int) {
+    static func clock(_ clock: TypstClock) throws -> (Int64?, Int) {
         switch clock {
         case .system:
             let now = Date()
@@ -225,28 +245,29 @@ public struct TypstCompiler: Sendable {
     }
 }
 
-private struct BufferRange: Encodable {
+struct BufferRange: Encodable {
     let offset: Int
     let length: Int
 }
 
-private struct FileEntry: Encodable {
+struct FileEntry: Encodable {
     let path: String
     let package: String?
     let offset: Int
     let length: Int
 }
 
+struct PDFRequest: Encodable {
+    let standards: [String]
+    let tagged: Bool
+    let pageRanges: [TypstPageRange]?
+    let creationTimestamp: Int64?
+    let creatorMode: String
+    let creator: String?
+    let ident: String?
+}
+
 private struct Request: Encodable {
-    struct PDF: Encodable {
-        let standards: [String]
-        let tagged: Bool
-        let pageRanges: [TypstPageRange]?
-        let creationTimestamp: Int64?
-        let creatorMode: String
-        let creator: String?
-        let ident: String?
-    }
     let main: String
     let files: [FileEntry]
     let fonts: [BufferRange]
@@ -254,7 +275,7 @@ private struct Request: Encodable {
     let inputs: [String: String]
     let clockUnixSeconds: Int64?
     let localOffsetSeconds: Int
-    let pdf: PDF
+    let pdf: PDFRequest
     let cacheRetention: Int?
     let labels: [String]
 }
