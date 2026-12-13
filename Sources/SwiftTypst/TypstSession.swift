@@ -152,8 +152,11 @@ public final class TypstSession: @unchecked Sendable {
     // MARK: Language services
 
     /// Completions at a cursor, or `nil` where nothing can be completed.
-    /// - Parameter explicit: Whether the user asked for completions, which
-    ///   also offers them where typing alone wouldn't.
+    /// - Parameters:
+    ///   - path: The source file; `nil` is the entry point.
+    ///   - offset: The cursor's UTF-8 offset in that source.
+    ///   - explicit: Whether the user asked for completions, which also
+    ///     offers them where typing alone wouldn't.
     public func completions(in path: String? = nil, at offset: Int, explicit: Bool = false) throws -> TypstCompletions? {
         try query(.init(kind: "complete", path: path ?? main, offset: offset, explicit: explicit))
     }
