@@ -109,3 +109,10 @@ recorded with the release.
   and stay pinned by the SHA-256 values above. The krilla finding itself is
   unchanged.
 
+- SwiftPM release version `1.3.0`, tags `v1.3.0` and `bridge-v1.3.0`. Assets
+  from CI run 49144669101 (commit `d5acb368737dc0a17e7ca53440ee6854018b22f6`):
+  `CTypstBridge-apple.zip`
+  `55a35c17a948aeb3d62671888935139bdea6113fb9d4bc461c3de7bb5e55fb1a` and
+  `CTypstBridge-portable.zip`
+  `b485b9813c81ee1d499b60df71d33f85da6621b87e848a6f0b4ad07fdf77346e`; see
+  [RELEASE-1.3.0.md](RELEASE-1.3.0.md).
