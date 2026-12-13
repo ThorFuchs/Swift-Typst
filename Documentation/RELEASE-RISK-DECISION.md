@@ -117,12 +117,14 @@ recorded with the release.
   `b485b9813c81ee1d499b60df71d33f85da6621b87e848a6f0b4ad07fdf77346e`; see
   [RELEASE-1.3.0.md](RELEASE-1.3.0.md).
 
-## Proposed extension to the 1.4.0 lockfile (not yet decided)
+## Extension to the 1.4.0 lockfile (13 December 2026)
 
-The package support for 1.4.0 makes the bridge depend directly on `flate2`,
-`toml` and `ecow`. This is proposed as `lockfile_extensions` entry with
-`"decision": "proposed"`; the public-candidate check accepts the lockfile only
-once the release owner changes it to `accepted` with a decision date.
+On 13 December 2026, the release owner explicitly extended the same decision,
+with the same reasoning and safeguards, to the lockfile of the package support
+planned for 1.4.0, which makes the bridge depend directly on `flate2`, `toml`
+and `ecow`. This is a new decision for the lockfile below, not a silent
+inheritance. It is recorded as the accepted `lockfile_extensions` entry in
+`RELEASE-RISK-DECISION.json`.
 
 - New Cargo.lock SHA-256:
   `bf127e22b59f5cc34e55087df44c08df2ee5fc9c58e83ce140d608339e1952f0`.

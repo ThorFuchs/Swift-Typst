@@ -24,7 +24,8 @@
       ]
     },
     {
-      "decision": "proposed",
+      "decision": "accepted",
+      "decision_date": "2026-12-13",
       "source_version": "1.4.0",
       "cargo_lock_sha256": "bf127e22b59f5cc34e55087df44c08df2ee5fc9c58e83ce140d608339e1952f0",
       "added": [
