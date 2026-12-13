@@ -1,0 +1,545 @@
+{
+  "schemaVersion": 1,
+  "engine": "typst",
+  "tiers": [
+    "simple",
+    "advanced",
+    "showcase"
+  ],
+  "types": [
+    {
+      "id": "documents",
+      "title": "Documents",
+      "symbol": "doc.text",
+      "summary": "Complete everyday documents: letters, invoices and résumés.",
+      "examples": [
+        {
+          "file": "documents/simple-thank-you-letter.typ",
+          "tier": "simple",
+          "title": "Thank-you letter",
+          "summary": "A plain A5 letter with addresses, a date and a signature block.",
+          "features": [
+            "paper size",
+            "alignment",
+            "line breaks",
+            "justified text"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "documents/advanced-workshop-invoice.typ",
+          "tier": "advanced",
+          "title": "Workshop invoice",
+          "summary": "An invoice whose line totals, tax and grand total are computed from an array of items.",
+          "features": [
+            "computed totals",
+            "number formatting",
+            "table header",
+            "table fill"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "documents/showcase-designer-resume.typ",
+          "tier": "showcase",
+          "title": "Designer résumé",
+          "summary": "A two-column A4 résumé with a tinted sidebar, skill meters, a timeline and project cards.",
+          "features": [
+            "page background",
+            "sidebar layout",
+            "skill meters",
+            "custom functions",
+            "timeline"
+          ],
+          "darkSafe": false
+        }
+      ]
+    },
+    {
+      "id": "typography",
+      "title": "Typography",
+      "symbol": "textformat",
+      "summary": "Fonts, weights, decorations and OpenType features.",
+      "examples": [
+        {
+          "file": "typography/simple-text-styles.typ",
+          "tier": "simple",
+          "title": "Text styles",
+          "summary": "Strong, emphasis, size, color, decorations, small caps and scripts in one paragraph.",
+          "features": [
+            "strong and emphasis",
+            "text function",
+            "decorations",
+            "small caps"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "typography/advanced-opentype-features.typ",
+          "tier": "advanced",
+          "title": "OpenType features",
+          "summary": "The bundled font families and weights, then ligatures, old-style and tabular numbers, small caps, fractions, kerning and tracking side by side.",
+          "features": [
+            "bundled fonts",
+            "font weights",
+            "ligatures",
+            "number styles",
+            "fractions",
+            "tracking"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "typography/showcase-editorial-feature.typ",
+          "tier": "showcase",
+          "title": "Editorial feature",
+          "summary": "A magazine page with a masthead, raised initial, small-caps byline, hyphenated two-column text, pull quote and fact boxes.",
+          "features": [
+            "columns",
+            "hyphenation",
+            "discretionary ligatures",
+            "old-style numbers",
+            "page footer"
+          ],
+          "darkSafe": false
+        }
+      ]
+    },
+    {
+      "id": "mathematics",
+      "title": "Mathematics",
+      "symbol": "function",
+      "summary": "Inline and display equations, from fractions to matrices.",
+      "examples": [
+        {
+          "file": "mathematics/simple-right-triangles.typ",
+          "tier": "simple",
+          "title": "Right triangles",
+          "summary": "The Pythagorean theorem and basic trigonometry, inline and displayed.",
+          "features": [
+            "inline math",
+            "display math",
+            "roots",
+            "Greek letters"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "mathematics/advanced-orbital-mechanics.typ",
+          "tier": "advanced",
+          "title": "Orbital mechanics",
+          "summary": "Numbered and referenced equations, an aligned derivation, matrices, cases and a series.",
+          "features": [
+            "equation numbering",
+            "references",
+            "alignment",
+            "matrices",
+            "cases",
+            "sums and integrals"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "mathematics/showcase-fourier-square-wave.typ",
+          "tier": "showcase",
+          "title": "Fourier square wave",
+          "summary": "Lecture notes with a theorem box, color-coded terms and a plot of partial sums computed in Typst.",
+          "features": [
+            "theorem box",
+            "colored terms",
+            "computed plot",
+            "figure caption",
+            "STIX Two"
+          ],
+          "darkSafe": false
+        }
+      ]
+    },
+    {
+      "id": "tables",
+      "title": "Tables",
+      "symbol": "tablecells",
+      "summary": "Rows and columns with headers, merged cells and styled rules.",
+      "examples": [
+        {
+          "file": "tables/simple-reading-list.typ",
+          "tier": "simple",
+          "title": "Reading list",
+          "summary": "A four-row table with a header and per-column alignment.",
+          "features": [
+            "table header",
+            "column widths",
+            "alignment"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "tables/advanced-coastal-timetable.typ",
+          "tier": "advanced",
+          "title": "Coastal timetable",
+          "summary": "A bus timetable with a two-level header, merged cells, zebra striping and a footer.",
+          "features": [
+            "colspan and rowspan",
+            "header and footer",
+            "zebra fill",
+            "stroke function",
+            "cell show rules"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "tables/showcase-trail-guide.typ",
+          "tier": "showcase",
+          "title": "Trail guide",
+          "summary": "A comparison of walks with section rows, difficulty badges, dot ratings and distance bars.",
+          "features": [
+            "section rows",
+            "badges",
+            "inline bars",
+            "table.hline",
+            "generated rows"
+          ],
+          "darkSafe": false
+        }
+      ]
+    },
+    {
+      "id": "lists",
+      "title": "Lists and references",
+      "symbol": "list.bullet",
+      "summary": "Bullet, numbered and term lists, outlines, footnotes and cross-references.",
+      "examples": [
+        {
+          "file": "lists/simple-packing-list.typ",
+          "tier": "simple",
+          "title": "Packing list",
+          "summary": "A nested bullet list, a numbered list and a term list in plain markup.",
+          "features": [
+            "bullet list",
+            "numbered list",
+            "term list",
+            "nesting"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "lists/advanced-field-manual.typ",
+          "tier": "advanced",
+          "title": "Field manual",
+          "summary": "Numbered headings with an outline, a captioned table and box, labels, references and footnotes.",
+          "features": [
+            "heading numbering",
+            "outline",
+            "figures",
+            "labels and references",
+            "footnotes"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "lists/showcase-fermentation-guide.typ",
+          "tier": "showcase",
+          "title": "Fermentation guide",
+          "summary": "A handbook page where markers, numbering, headings, the glossary and footnotes are restyled.",
+          "features": [
+            "custom markers",
+            "numbering function",
+            "show rules",
+            "term list as grid",
+            "styled outline"
+          ],
+          "darkSafe": false
+        }
+      ]
+    },
+    {
+      "id": "layout",
+      "title": "Grids and layout",
+      "symbol": "square.grid.2x2",
+      "summary": "Arranging content with grids, stacks, alignment and placement.",
+      "examples": [
+        {
+          "file": "layout/simple-three-cards.typ",
+          "tier": "simple",
+          "title": "Three cards",
+          "summary": "Three equal cards in a grid, with content centered inside each.",
+          "features": [
+            "grid",
+            "block",
+            "align"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "layout/advanced-recipe-card.typ",
+          "tier": "advanced",
+          "title": "Recipe card",
+          "summary": "A recipe card combining a grid, horizontal stacks, a placed and rotated badge and padding.",
+          "features": [
+            "grid",
+            "stack",
+            "place",
+            "rotate",
+            "pad"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "layout/showcase-festival-program.typ",
+          "tier": "showcase",
+          "title": "Festival program",
+          "summary": "A three-stage festival schedule on a grid with spanning sessions, layered circles and a legend.",
+          "features": [
+            "grid.cell rowspan",
+            "grid.cell colspan",
+            "layered place",
+            "stack",
+            "rotate"
+          ],
+          "darkSafe": false
+        }
+      ]
+    },
+    {
+      "id": "page-setup",
+      "title": "Page setup",
+      "symbol": "doc.on.doc",
+      "summary": "Paper sizes, margins, headers, footers, page numbers and columns.",
+      "examples": [
+        {
+          "file": "page-setup/simple-postcard.typ",
+          "tier": "simple",
+          "title": "Postcard",
+          "summary": "A landscape A6 page with margins, a background fill and a page number.",
+          "features": [
+            "paper size",
+            "flipped",
+            "margins",
+            "page fill",
+            "numbering"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "page-setup/advanced-club-newsletter.typ",
+          "tier": "advanced",
+          "title": "Club newsletter",
+          "summary": "Two pages with a header, a \"1 of 2\" footer, two flowing columns and a floating title.",
+          "features": [
+            "header and footer",
+            "page counter",
+            "page columns",
+            "floating placement"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "page-setup/showcase-solar-coop-report.typ",
+          "tier": "showcase",
+          "title": "Solar co-op report",
+          "summary": "A two-page annual report with a cover band, mirrored margins, a running section header and a progress footer.",
+          "features": [
+            "page background",
+            "binding margins",
+            "running header",
+            "query",
+            "progress footer"
+          ],
+          "darkSafe": false
+        }
+      ]
+    },
+    {
+      "id": "code",
+      "title": "Code and raw text",
+      "symbol": "chevron.left.forwardslash.chevron.right",
+      "summary": "Inline code and code blocks with built-in syntax highlighting.",
+      "examples": [
+        {
+          "file": "code/simple-hello-snippet.typ",
+          "tier": "simple",
+          "title": "Hello snippet",
+          "summary": "Inline code and a highlighted Python block.",
+          "features": [
+            "inline raw",
+            "code block",
+            "syntax highlighting"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "code/advanced-multi-language.typ",
+          "tier": "advanced",
+          "title": "Multi-language listing",
+          "summary": "Swift, Rust, JSON and shell blocks with line numbers and a language tag.",
+          "features": [
+            "raw show rule",
+            "raw.line",
+            "line numbers",
+            "several languages"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "code/showcase-annotated-walkthrough.typ",
+          "tier": "showcase",
+          "title": "Annotated walkthrough",
+          "summary": "A code walkthrough with highlighted lines, numbered callouts, a legend and a terminal card.",
+          "features": [
+            "per-line rendering",
+            "highlighted lines",
+            "callouts",
+            "window chrome"
+          ],
+          "darkSafe": false
+        }
+      ]
+    },
+    {
+      "id": "color",
+      "title": "Color and gradients",
+      "symbol": "paintpalette",
+      "summary": "Colors in several spaces, transparency and gradients.",
+      "examples": [
+        {
+          "file": "color/simple-swatches.typ",
+          "tier": "simple",
+          "title": "Swatches",
+          "summary": "Colors from hex, RGB, names and luma, lightened and darkened.",
+          "features": [
+            "rgb",
+            "named colors",
+            "lighten",
+            "darken"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "color/advanced-color-spaces-and-gradients.typ",
+          "tier": "advanced",
+          "title": "Color spaces and gradients",
+          "summary": "Oklch, Oklab, CMYK and HSL colors, mixing, transparency and linear, radial, conic and stepped gradients.",
+          "features": [
+            "color spaces",
+            "color.mix",
+            "transparentize",
+            "gradients",
+            "gradient text"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "color/showcase-night-concert-poster.typ",
+          "tier": "showcase",
+          "title": "Night concert poster",
+          "summary": "An A4 poster on a dark gradient page with a glowing moon, gradient title and translucent hills.",
+          "features": [
+            "dark page fill",
+            "radial gradient",
+            "gradient text",
+            "translucent shapes",
+            "sharp gradient"
+          ],
+          "darkSafe": true
+        }
+      ]
+    },
+    {
+      "id": "drawing",
+      "title": "Drawing and shapes",
+      "symbol": "scribble.variable",
+      "summary": "Rectangles, circles, polygons, lines and curves.",
+      "examples": [
+        {
+          "file": "drawing/simple-basic-shapes.typ",
+          "tier": "simple",
+          "title": "Basic shapes",
+          "summary": "Rectangle, rounded square, circle, ellipse, triangle and a dashed line.",
+          "features": [
+            "rect",
+            "circle",
+            "ellipse",
+            "polygon",
+            "dashed stroke"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "drawing/advanced-garden-plan.typ",
+          "tier": "advanced",
+          "title": "Garden plan",
+          "summary": "A garden plan drawn with placed rectangles, an ellipse, a Bézier path, a regular polygon and an arrow.",
+          "features": [
+            "place",
+            "curve",
+            "polygon.regular",
+            "rotate",
+            "transparency"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "drawing/showcase-geometric-rosettes.typ",
+          "tier": "showcase",
+          "title": "Geometric rosettes",
+          "summary": "Turning squares, star polygons and spirograph curves computed with trigonometry.",
+          "features": [
+            "computed points",
+            "star polygons",
+            "spirograph curves",
+            "rotate",
+            "palette"
+          ],
+          "darkSafe": false
+        }
+      ]
+    },
+    {
+      "id": "scripting",
+      "title": "Scripting and data",
+      "symbol": "curlybraces",
+      "summary": "Loops, functions and inline data that generate tables and charts.",
+      "examples": [
+        {
+          "file": "scripting/simple-times-table.typ",
+          "tier": "simple",
+          "title": "Times table",
+          "summary": "A multiplication table generated by a loop, with a function for highlighting.",
+          "features": [
+            "let",
+            "for loop",
+            "function",
+            "conditional"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "scripting/advanced-league-table.typ",
+          "tier": "advanced",
+          "title": "League table",
+          "summary": "A sports league computed from a dictionary array: points, sorting, conditional styling and a bar chart.",
+          "features": [
+            "dictionaries",
+            "map and sorted",
+            "sum and filter",
+            "generated chart"
+          ],
+          "darkSafe": false
+        },
+        {
+          "file": "scripting/showcase-climate-dashboard.typ",
+          "tier": "showcase",
+          "title": "Climate dashboard",
+          "summary": "A dashboard of three towns with computed summary tiles, a line chart, small-multiple bars and derived findings.",
+          "features": [
+            "reusable chart function",
+            "line chart",
+            "small multiples",
+            "computed findings"
+          ],
+          "darkSafe": false
+        }
+      ]
+    }
+  ]
+}
