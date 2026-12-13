@@ -1,5 +1,6 @@
 //! Internal Swift-Typst C bridge. All returned storage remains Rust-owned.
 mod fonts;
+mod session;
 mod sha256;
 mod world;
 
@@ -48,6 +49,7 @@ struct BufferRange { offset: usize, length: usize }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[derive(Default)]
 struct PDFOptions {
     standards: Vec<String>,
     tagged: bool,
@@ -243,29 +245,43 @@ fn run(request: &Request, blob: &[u8], font_set: Option<&FontSet>, token: Option
     let options = match pdf_options(&request.pdf) { Ok(value) => value, Err(message) => return configuration_error(message) };
     let labels = match labels(&request.labels) { Ok(value) => value, Err(message) => return configuration_error(message) };
     let world = match MemoryWorld::new(request, blob, font_set) { Ok(value) => value, Err(message) => return configuration_error(message) };
-    if is_cancelled(token) { return cancelled(); }
-    let compiled = typst::compile::<PagedDocument>(&world);
-    let mut diagnostics: Vec<_> = compiled.warnings.iter().map(|d| diagnostic(&world, d)).collect();
+    compile_world(&world, &options, &labels, true, token).0
+}
+
+/// Compiles a world and, when `export` is set, exports the PDF. Returns the
+/// laid-out document whenever layout succeeded, even if export failed or the
+/// compile was cancelled afterwards, so IDE queries can use it.
+fn compile_world(
+    world: &MemoryWorld, options: &PdfOptions, labels: &[(String, Label)], export: bool,
+    token: Option<&Cancellation>,
+) -> (CompileResult, Option<PagedDocument>) {
+    if is_cancelled(token) { return (cancelled(), None); }
+    let compiled = typst::compile::<PagedDocument>(world);
+    let mut diagnostics: Vec<_> = compiled.warnings.iter().map(|d| diagnostic(world, d)).collect();
     let document = match compiled.output {
         Ok(doc) => doc,
         Err(errors) => {
-            diagnostics.extend(errors.iter().map(|d| diagnostic(&world, d)));
-            return result("compilationFailed", None, diagnostics, vec![], 0, 0);
+            diagnostics.extend(errors.iter().map(|d| diagnostic(world, d)));
+            return (result("compilationFailed", None, diagnostics, vec![], 0, 0), None);
         }
     };
     // Layout is not interruptible; the token is honoured between phases.
-    if is_cancelled(token) { return cancelled(); }
+    if is_cancelled(token) { return (cancelled(), Some(document)); }
     let total = document.pages().len();
     let selected = (0..total).filter(|&i| options.page_ranges.as_ref().is_none_or(|ranges| ranges.includes_page_index(i))).count();
-    let positions = positions(&document, &labels);
-    match typst_pdf::pdf(&document, &options) {
+    let positions = positions(&document, labels);
+    if !export {
+        return (finished("ok", None, diagnostics, vec![], 0, total, positions), Some(document));
+    }
+    let output = match typst_pdf::pdf(&document, options) {
         Ok(_) if is_cancelled(token) => cancelled(),
         Ok(pdf) => finished("ok", None, diagnostics, pdf, selected, total, positions),
         Err(errors) => {
-            diagnostics.extend(errors.iter().map(|d| diagnostic(&world, d)));
+            diagnostics.extend(errors.iter().map(|d| diagnostic(world, d)));
             result("exportFailed", None, diagnostics, vec![], 0, total)
         }
-    }
+    };
+    (output, Some(document))
 }
 
 /// A cooperative cancellation flag shared between Swift and a running compile.
@@ -363,6 +379,67 @@ pub unsafe extern "C" fn swift_typst_metadata_length(result: *const CompileResul
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn swift_typst_result_free(result: *mut CompileResult) {
     if !result.is_null() { drop(unsafe { Box::from_raw(result) }); }
+}
+
+/// Creates an editing session from a compile request (same JSON and blob
+/// layout as `swift_typst_compile`). Returns null and stores a configuration
+/// result in `error` (when non-null) if the request is invalid.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn swift_typst_session_create(
+    request: *const u8, request_len: usize, blob: *const u8, blob_len: usize,
+    font_set: *const FontSet, error: *mut *mut CompileResult,
+) -> *mut session::Session {
+    if request.is_null() || blob.is_null() || request_len > isize::MAX as usize || blob_len > isize::MAX as usize { return std::ptr::null_mut(); }
+    let outcome = catch_unwind(AssertUnwindSafe(|| {
+        // SAFETY: The caller promises valid buffers and a live font set.
+        let (request, blob) = unsafe { (slice::from_raw_parts(request, request_len), slice::from_raw_parts(blob, blob_len)) };
+        session::Session::new(request, blob, unsafe { font_set.as_ref() })
+    })).unwrap_or_else(|_| Err("Typst panicked".into()));
+    match outcome {
+        Ok(session) => Box::into_raw(Box::new(session)),
+        Err(message) => {
+            if !error.is_null() { unsafe { *error = Box::into_raw(Box::new(configuration_error(message))) }; }
+            std::ptr::null_mut()
+        }
+    }
+}
+
+/// Applies a JSON array of updates; `blob` holds the bytes of `setFile` updates.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn swift_typst_session_update(
+    session: *const session::Session, request: *const u8, request_len: usize, blob: *const u8, blob_len: usize,
+) -> *mut CompileResult {
+    if session.is_null() || request.is_null() || request_len > isize::MAX as usize || blob_len > isize::MAX as usize { return std::ptr::null_mut(); }
+    guarded(|| {
+        let request = unsafe { slice::from_raw_parts(request, request_len) };
+        let blob: &[u8] = if blob.is_null() { &[] } else { unsafe { slice::from_raw_parts(blob, blob_len) } };
+        unsafe { (*session).update(request, blob) }
+    })
+}
+
+/// Compiles the session's current state. `options` may be empty; the
+/// cancellation token may be null.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn swift_typst_session_compile(
+    session: *const session::Session, options: *const u8, options_len: usize, cancellation: *const Cancellation,
+) -> *mut CompileResult {
+    if session.is_null() || options_len > isize::MAX as usize || (options.is_null() && options_len > 0) { return std::ptr::null_mut(); }
+    guarded(|| {
+        let options: &[u8] = if options.is_null() { &[] } else { unsafe { slice::from_raw_parts(options, options_len) } };
+        unsafe { (*session).compile(options, cancellation.as_ref()) }
+    })
+}
+
+/// Answers a JSON IDE query; the reply is the result's metadata.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn swift_typst_session_query(session: *const session::Session, request: *const u8, request_len: usize) -> *mut CompileResult {
+    if session.is_null() || request.is_null() || request_len > isize::MAX as usize { return std::ptr::null_mut(); }
+    guarded(|| unsafe { (*session).query(slice::from_raw_parts(request, request_len)) })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn swift_typst_session_free(session: *mut session::Session) {
+    if !session.is_null() { drop(unsafe { Box::from_raw(session) }); }
 }
 
 #[cfg(test)]

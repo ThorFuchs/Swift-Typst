@@ -82,14 +82,40 @@ def verify_decision(root, inventory, decision):
             or any(not isinstance(item, str) for item in findings)
             or set(findings) != {KRILLA_FINDING, HISTORICAL_FINDING}):
         raise ValueError("Inventory contains missing, changed or additional findings")
+    lock = sha_file(root / "Rust/Cargo.lock")
+    if lock != decision.get("cargo_lock_sha256") and lock not in accepted_lockfiles(decision):
+        raise ValueError("Accepted source changed: Rust/Cargo.lock")
     for key, relative in {
-        "cargo_lock_sha256": "Rust/Cargo.lock",
         "krilla_crate_sha256": "Notices/Source/krilla/krilla-0.8.2.crate",
         "krilla_notice_sha256": "Notices/Upstream/krilla/NOTICE.md",
     }.items():
         if sha_file(root / relative) != decision.get(key):
             raise ValueError(f"Accepted source changed: {relative}")
     verify_krilla_source(root)
+
+
+def accepted_lockfiles(decision):
+    """Lockfiles the owner accepted later, each adding only listed crates.
+
+    An extension never changes krilla or its notices, which stay pinned above.
+    Only entries whose decision is "accepted" count; "proposed" ones await it.
+    """
+    extensions = decision.get("lockfile_extensions", [])
+    if not isinstance(extensions, list):
+        raise ValueError("Malformed lockfile extensions")
+    accepted = set()
+    for entry in extensions:
+        if (not isinstance(entry, dict) or entry.get("decision") not in ("accepted", "proposed")
+                or not isinstance(entry.get("cargo_lock_sha256"), str) or len(entry["cargo_lock_sha256"]) != 64
+                or not isinstance(entry.get("added"), list) or not entry["added"]
+                or any(not isinstance(item, str) for item in entry["added"])
+                or not isinstance(entry.get("source_version"), str)):
+            raise ValueError("Malformed lockfile extension")
+        if entry["decision"] == "accepted":
+            if not isinstance(entry.get("decision_date"), str):
+                raise ValueError("Accepted lockfile extension needs a decision date")
+            accepted.add(entry["cargo_lock_sha256"])
+    return accepted
 
 
 def load_references(assets, book):

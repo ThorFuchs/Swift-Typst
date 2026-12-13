@@ -141,6 +141,25 @@ for position in result.positions {   // page, x/y in pt from the top left, metad
 
 The DocC article *Repeated compilation in editors* has the details.
 
+### Editing sessions and language services
+
+A `TypstSession` keeps one project alive between edits. The same engine that
+compiles the preview answers editor queries, so an IDE needs no separate
+language server:
+
+```swift
+let session = try TypstSession(project)
+try session.setSource(text, at: "main.typ")             // incremental reparse
+let preview = try session.compile(options: .init(cancellation: token))
+let items = try session.completions(at: cursor)         // UTF-8 byte offsets
+let hover = try session.tooltip(at: cursor)             // .code("42"), .text(…)
+let target = try session.definition(at: cursor)         // source range or std item
+let jump = try session.jump(page: 1, x: 72, y: 120)     // preview click → source
+let tokens = try session.semanticTokens()               // parser highlighting
+```
+
+See the DocC article *Editing sessions and language services*.
+
 ## Local build
 
 Install Swift 6.4.2, Rust 1.94.1 and the desired Rust target. For example, on

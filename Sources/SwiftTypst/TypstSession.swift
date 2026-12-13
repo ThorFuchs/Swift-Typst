@@ -1,0 +1,414 @@
+import CTypstBridge
+import Foundation
+
+/// A long-lived Typst project for editors: sources are updated incrementally,
+/// compiles reuse the engine's caches, and IDE queries (completion, hover,
+/// go-to-definition, source-to-preview jumps and highlighting) read the same
+/// world and the last laid-out document.
+///
+/// ```swift
+/// let session = try TypstSession(project)
+/// try session.setSource(text, at: "main.typ")
+/// let result = try session.compile(options: .init(cancellation: token))
+/// let items = try session.completions(at: cursorUTF8Offset)
+/// ```
+///
+/// All offsets are UTF-8 byte offsets into the named source. Calls are
+/// synchronous and thread-safe: updates and queries never wait for a running
+/// compile, which works on a snapshot of the sources taken when it starts.
+/// After an update, queries read the new sources together with the layout of
+/// the last successful compile until the next compile finishes.
+public final class TypstSession: @unchecked Sendable {
+    /// The project-relative path of the entry point.
+    public let main: String
+    /// The `sys.inputs` values fixed when the session was created.
+    public let inputs: [String: String]
+
+    private let handle: OpaquePointer
+    // Keeps the font handle alive as long as the session that refers to it.
+    private let fontStorage: TypstFontSet.Storage?
+
+    /// Creates a session from a project snapshot.
+    /// - Parameters:
+    ///   - project: The entry point and its in-memory resources.
+    ///   - options: Settings fixed for the session's lifetime: inputs,
+    ///     the initial clock and resource limits for the project bytes.
+    /// - Throws: A ``TypstError`` if the project is invalid.
+    public init(_ project: TypstProject, options: TypstCompileOptions = .init()) throws {
+        var request = try TypstCompiler.encodeRequest(project, options: options)
+        let blobLength = request.blob.count
+        if request.blob.isEmpty { request.blob.append(0) }
+        let fontStorage = project.fontSet?.storage
+        var error: OpaquePointer?
+        let handle = withExtendedLifetime(fontStorage) {
+            request.json.withUnsafeBytes { json in
+                request.blob.withUnsafeBytes { blob in
+                    swift_typst_session_create(
+                        json.bindMemory(to: UInt8.self).baseAddress, json.count,
+                        blob.bindMemory(to: UInt8.self).baseAddress, blobLength,
+                        fontStorage?.handle, &error
+                    )
+                }
+            }
+        }
+        guard let handle else {
+            if error != nil { _ = try TypstCompiler.compileResult(error, limits: .init()) }
+            throw TypstError(.bridgeError, message: "Failed to create a Typst session")
+        }
+        self.handle = handle
+        self.fontStorage = fontStorage
+        self.main = project.main
+        self.inputs = options.inputs
+    }
+
+    deinit { swift_typst_session_free(handle) }
+
+    // MARK: Updates
+
+    /// Replaces a source file's text, reparsing only what changed.
+    /// - Returns: The UTF-8 range of the new text that differs from the old
+    ///   one, or the whole text for a new file.
+    @discardableResult
+    public func setSource(_ text: String, at path: String) throws -> Range<Int> {
+        let reply = try update([.init(kind: "setSource", path: path, text: text)], blob: Data())
+        guard let edit = reply.edits.first else { return 0..<text.utf8.count }
+        return edit.start..<edit.end
+    }
+
+    /// Adds or replaces a file, such as an image or a UTF-8 source.
+    public func setFile(_ file: TypstFile, at path: String) throws {
+        let data = file.data
+        try update([.init(kind: "setFile", path: path, offset: 0, length: data.count)], blob: data)
+    }
+
+    /// Removes a file. The entry point can't be removed.
+    public func removeFile(at path: String) throws {
+        try update([.init(kind: "removeFile", path: path)], blob: Data())
+    }
+
+    /// Sets the clock used by later compiles that don't pass one.
+    public func setClock(_ clock: TypstClock) throws {
+        let (seconds, offset) = try TypstCompiler.clock(clock)
+        var update = UpdateRequest(kind: "setClock")
+        update.unixSeconds = seconds
+        update.localOffsetSeconds = offset
+        try self.update([update], blob: Data())
+    }
+
+    @discardableResult
+    private func update(_ updates: [UpdateRequest], blob: Data) throws -> UpdateReply {
+        let json = try TypstCompiler.encode(updates)
+        let handle = json.withUnsafeBytes { json in
+            blob.withUnsafeBytes { blob in
+                swift_typst_session_update(
+                    self.handle, json.bindMemory(to: UInt8.self).baseAddress, json.count,
+                    blob.bindMemory(to: UInt8.self).baseAddress, blob.count
+                )
+            }
+        }
+        let (reply, _) = try TypstCompiler.metadata(handle, as: UpdateReply.self)
+        guard reply.status == "ok" else { throw TypstError(.invalidRequest, message: reply.message) }
+        return reply
+    }
+
+    // MARK: Compiling
+
+    /// Compiles the current sources.
+    /// - Parameters:
+    ///   - options: PDF, limit, cache, label, clock and cancellation settings.
+    ///     ``TypstCompileOptions/inputs`` must be empty or equal ``inputs``.
+    ///   - export: When false, only layout runs and the PDF stays empty,
+    ///     which is enough for diagnostics and IDE queries.
+    /// - Returns: The PDF (if exported), page counts, warnings and positions.
+    /// - Throws: A ``TypstError`` if compilation or export fails or is cancelled.
+    public func compile(options: TypstCompileOptions = .init(), export: Bool = true) throws -> TypstCompileResult {
+        guard options.inputs.isEmpty || options.inputs == inputs else {
+            throw TypstError(.invalidRequest, message: "Session inputs are fixed when the session is created")
+        }
+        guard (options.cacheRetention ?? 0) >= 0, (options.limits.maximumPDFBytes ?? 0) >= 0 else {
+            throw TypstError(.invalidRequest, message: "Cache retention and limits must be nonnegative")
+        }
+        if options.pdf.identifier?.isEmpty == true {
+            throw TypstError(.invalidRequest, message: "PDF identifier must not be empty")
+        }
+        let (seconds, offset) = try TypstCompiler.clock(options.clock)
+        let request = CompileRequest(
+            pdf: try TypstCompiler.pdf(options.pdf),
+            export: export,
+            cacheRetention: options.cacheRetention,
+            labels: options.labels,
+            clock: .init(unixSeconds: seconds, localOffsetSeconds: offset)
+        )
+        let json = try TypstCompiler.encode(request)
+        let token = options.cancellation
+        let handle = withExtendedLifetime(token) {
+            json.withUnsafeBytes { json in
+                swift_typst_session_compile(self.handle, json.bindMemory(to: UInt8.self).baseAddress, json.count, token?.handle)
+            }
+        }
+        return try TypstCompiler.compileResult(handle, limits: options.limits)
+    }
+
+    // MARK: Language services
+
+    /// Completions at a cursor, or `nil` where nothing can be completed.
+    /// - Parameters:
+    ///   - path: The source file; `nil` is the entry point.
+    ///   - offset: The cursor's UTF-8 offset in that source.
+    ///   - explicit: Whether the user asked for completions, which also
+    ///     offers them where typing alone wouldn't.
+    public func completions(in path: String? = nil, at offset: Int, explicit: Bool = false) throws -> TypstCompletions? {
+        try query(.init(kind: "complete", path: path ?? main, offset: offset, explicit: explicit))
+    }
+
+    /// The hover text for the item at a cursor.
+    public func tooltip(in path: String? = nil, at offset: Int, side: TypstCursorSide = .before) throws -> TypstTooltip? {
+        try query(.init(kind: "tooltip", path: path ?? main, offset: offset, side: side))
+    }
+
+    /// Where the item at a cursor is defined.
+    public func definition(in path: String? = nil, at offset: Int, side: TypstCursorSide = .before) throws -> TypstDefinition? {
+        try query(.init(kind: "definition", path: path ?? main, offset: offset, side: side))
+    }
+
+    /// The source location, link or document position behind a click in the
+    /// last laid-out document. Coordinates are in points from the page's top left.
+    public func jump(page: Int, x: Double, y: Double) throws -> TypstJump? {
+        try query(.init(kind: "jumpFromClick", page: page, x: x, y: y))
+    }
+
+    /// Where the text at a cursor appears in the last laid-out document.
+    public func documentPositions(in path: String? = nil, at offset: Int) throws -> [TypstDocumentPosition] {
+        try query(.init(kind: "jumpFromCursor", path: path ?? main, offset: offset)) ?? []
+    }
+
+    /// Syntax highlighting from Typst's own parser.
+    public func semanticTokens(in path: String? = nil) throws -> [TypstSemanticToken] {
+        try query(.init(kind: "semanticTokens", path: path ?? main)) ?? []
+    }
+
+    private func query<T: Decodable>(_ request: QueryRequest) throws -> T? {
+        let json = try TypstCompiler.encode(request)
+        let handle = json.withUnsafeBytes { json in
+            swift_typst_session_query(self.handle, json.bindMemory(to: UInt8.self).baseAddress, json.count)
+        }
+        let (reply, _) = try TypstCompiler.metadata(handle, as: QueryReply<T>.self)
+        guard reply.status == "ok" else { throw TypstError(.invalidRequest, message: reply.message) }
+        return reply.result
+    }
+}
+
+/// Which character a cursor between two characters refers to.
+public enum TypstCursorSide: String, Sendable, Codable {
+    /// The character before the cursor, as for a caret after a word.
+    case before
+    /// The character after the cursor, as for a mouse over a glyph.
+    case after
+}
+
+/// Completions offered at a cursor.
+public struct TypstCompletions: Sendable, Equatable, Decodable {
+    /// The UTF-8 offset where the text to replace starts; it ends at the cursor.
+    public let from: Int
+    /// The candidates, in the engine's order.
+    public let completions: [TypstCompletion]
+}
+
+/// One completion candidate.
+public struct TypstCompletion: Sendable, Equatable, Decodable {
+    /// What a completion inserts.
+    public enum Kind: String, Sendable, Decodable {
+        case syntax, function, type, parameter, constant, path, package, label, font, symbol
+    }
+    /// The kind of item.
+    public let kind: Kind
+    /// The text shown in the list.
+    public let label: String
+    /// The text to insert, possibly with snippet placeholders such as
+    /// `${body}`; `nil` inserts ``label``.
+    public let apply: String?
+    /// A short description, at most one sentence.
+    public let detail: String?
+    /// The character for ``Kind/symbol`` completions.
+    public let symbol: String?
+}
+
+/// A hover tooltip.
+public enum TypstTooltip: Sendable, Equatable, Decodable {
+    /// Plain text, such as documentation.
+    case text(String)
+    /// A Typst value or signature, shown as code.
+    case code(String)
+
+    private enum CodingKeys: String, CodingKey { case kind, value }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let value = try container.decode(String.self, forKey: .value)
+        self = try container.decode(String.self, forKey: .kind) == "code" ? .code(value) : .text(value)
+    }
+}
+
+/// Where an item is defined.
+public enum TypstDefinition: Sendable, Equatable, Decodable {
+    /// A UTF-8 range in a project or package file.
+    case source(TypstSourceRange)
+    /// A whole file, such as an imported module.
+    case file(path: String)
+    /// A built-in item of the standard library, such as `strong`.
+    case standardLibrary(name: String)
+
+    private enum CodingKeys: String, CodingKey { case kind, path, start, end, name }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        switch try container.decode(String.self, forKey: .kind) {
+        case "span": self = .source(try TypstSourceRange(from: decoder))
+        case "file": self = .file(path: try container.decode(String.self, forKey: .path))
+        default: self = .standardLibrary(name: try container.decode(String.self, forKey: .name))
+        }
+    }
+}
+
+/// A point in the laid-out document.
+public struct TypstDocumentPosition: Sendable, Equatable, Decodable {
+    /// The one-based page number.
+    public let page: Int
+    /// Points from the page's left edge.
+    public let x: Double
+    /// Points from the page's top edge.
+    public let y: Double
+}
+
+/// The destination of a click in the document.
+public enum TypstJump: Sendable, Equatable, Decodable {
+    /// A UTF-8 offset in a source file.
+    case source(path: String, offset: Int)
+    /// An external link.
+    case url(String)
+    /// Another place in the document, such as a heading an outline entry links to.
+    case position(TypstDocumentPosition)
+
+    private enum CodingKeys: String, CodingKey { case kind, path, offset, url }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        switch try container.decode(String.self, forKey: .kind) {
+        case "file": self = .source(path: try container.decode(String.self, forKey: .path), offset: try container.decode(Int.self, forKey: .offset))
+        case "url": self = .url(try container.decode(String.self, forKey: .url))
+        default: self = .position(try TypstDocumentPosition(from: decoder))
+        }
+    }
+}
+
+/// A highlighted UTF-8 range, classified by Typst's parser.
+public struct TypstSemanticToken: Sendable, Equatable, Decodable {
+    /// The start offset.
+    public let start: Int
+    /// The end offset.
+    public let end: Int
+    /// The class, using the names of Typst's HTML highlighter without the
+    /// `typ-` prefix: `comment`, `punct`, `escape`, `strong`, `emph`, `link`,
+    /// `raw`, `label`, `ref`, `heading`, `marker`, `term`, `math-delim`,
+    /// `math-op`, `key`, `op`, `num`, `str`, `func`, `pol` or `error`.
+    public let tag: String
+}
+
+private struct UpdateRequest: Encodable {
+    let kind: String
+    var path: String?
+    var text: String?
+    var offset: Int?
+    var length: Int?
+    var unixSeconds: Int64?
+    var localOffsetSeconds: Int?
+
+    init(kind: String, path: String? = nil, text: String? = nil, offset: Int? = nil, length: Int? = nil) {
+        self.kind = kind
+        self.path = path
+        self.text = text
+        self.offset = offset
+        self.length = length
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(kind, forKey: .kind)
+        try container.encodeIfPresent(path, forKey: .path)
+        try container.encodeIfPresent(text, forKey: .text)
+        try container.encodeIfPresent(offset, forKey: .offset)
+        try container.encodeIfPresent(length, forKey: .length)
+        if kind == "setClock" {
+            // `null` means no clock, so it must be encoded explicitly.
+            try container.encode(unixSeconds, forKey: .unixSeconds)
+            try container.encode(localOffsetSeconds ?? 0, forKey: .localOffsetSeconds)
+        }
+    }
+
+    private enum CodingKeys: String, CodingKey { case kind, path, text, offset, length, unixSeconds, localOffsetSeconds }
+}
+
+private struct UpdateReply: Decodable {
+    struct Edit: Decodable { let path: String; let start: Int; let end: Int }
+    let status: String
+    let message: String?
+    let edits: [Edit]
+
+    private enum CodingKeys: String, CodingKey { case status, message, edits }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        status = try container.decode(String.self, forKey: .status)
+        message = try container.decodeIfPresent(String.self, forKey: .message)
+        edits = try container.decodeIfPresent([Edit].self, forKey: .edits) ?? []
+    }
+}
+
+private struct CompileRequest: Encodable {
+    struct Clock: Encodable {
+        let unixSeconds: Int64?
+        let localOffsetSeconds: Int
+
+        func encode(to encoder: any Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(unixSeconds, forKey: .unixSeconds)
+            try container.encode(localOffsetSeconds, forKey: .localOffsetSeconds)
+        }
+
+        private enum CodingKeys: String, CodingKey { case unixSeconds, localOffsetSeconds }
+    }
+    let pdf: PDFRequest
+    let export: Bool
+    let cacheRetention: Int?
+    let labels: [String]
+    let clock: Clock
+}
+
+private struct QueryRequest: Encodable {
+    let kind: String
+    var path: String?
+    var offset: Int?
+    var explicit: Bool?
+    var side: TypstCursorSide?
+    var page: Int?
+    var x: Double?
+    var y: Double?
+
+    init(kind: String, path: String? = nil, offset: Int? = nil, explicit: Bool? = nil, side: TypstCursorSide? = nil,
+         page: Int? = nil, x: Double? = nil, y: Double? = nil) {
+        self.kind = kind
+        self.path = path
+        self.offset = offset
+        self.explicit = explicit
+        self.side = side
+        self.page = page
+        self.x = x
+        self.y = y
+    }
+}
+
+private struct QueryReply<T: Decodable>: Decodable {
+    let status: String
+    let message: String?
+    let result: T?
+}

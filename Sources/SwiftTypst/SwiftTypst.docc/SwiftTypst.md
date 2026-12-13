@@ -47,9 +47,22 @@ compiler does not discover system fonts or fetch packages over the network.
 ### Editors and live previews
 
 - <doc:RepeatedCompilation>
+- <doc:EditingSessions>
+- ``TypstSession``
 - ``TypstLabelPosition``
 - ``TypstJSON``
 - ``TypstCancellationToken``
+
+### Language services
+
+- ``TypstCompletions``
+- ``TypstCompletion``
+- ``TypstTooltip``
+- ``TypstDefinition``
+- ``TypstJump``
+- ``TypstDocumentPosition``
+- ``TypstSemanticToken``
+- ``TypstCursorSide``
 
 ### Configuration
 

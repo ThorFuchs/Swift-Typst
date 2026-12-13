@@ -1,5 +1,5 @@
 {
-  "cargoLockSHA256": "281020646050f2e17aee92329a442c4425dcfbba0e1b37a7a553b9fac3f60bb1",
+  "cargoLockSHA256": "4eca0586704557fd692c1b442ee67685dc585e26cac908cbcdd1d9d29659b890",
   "format": 1,
   "packages": [
     {
@@ -5855,6 +5855,32 @@
           "sha1": "9dfd3a08500b7896045f907433cf7b4b02434fad"
         },
         "path_in_vcs": "crates/typst-html"
+      },
+      "version": "0.15.1"
+    },
+    {
+      "authors": [
+        "The Typst Project Developers"
+      ],
+      "evidence": [
+        {
+          "origin": "upstream/typst/LICENSE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+        },
+        {
+          "origin": "upstream/typst/NOTICE",
+          "sha256": "1778244777547c281b6f5fa9fc0c18ab21f8d4491c803f64e09046800f5fcb26"
+        }
+      ],
+      "license": "Apache-2.0",
+      "name": "typst-ide",
+      "repository": "https://github.com/typst/typst",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "vcs": {
+        "git": {
+          "sha1": "9dfd3a08500b7896045f907433cf7b4b02434fad"
+        },
+        "path_in_vcs": "crates/typst-ide"
       },
       "version": "0.15.1"
     },
