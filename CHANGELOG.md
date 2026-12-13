@@ -3,13 +3,14 @@
 All notable changes to Swift-Typst. Versions refer to the Swift package; the
 prebuilt bridge is published under a matching `bridge-v…` release tag.
 
-## Unreleased
+## 2.0.0 — unreleased (bridge `bridge-v2.0.0`)
 
 ### Breaking changes
 
 - The package now requires macOS 15 and iOS 18 or later, the platform floor
   shared by every package in the engine portfolio. The bridge build targets
-  the same versions from the next bridge release on.
+  the same versions; `bridge-v2.0.0` is the first bridge built for them.
+- The Swift API and Typst 0.15.1 are unchanged from 1.2.0.
 
 ## 1.2.0 — 2026-12-12 (bridge `bridge-v1.2.0`)
 

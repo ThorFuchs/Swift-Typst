@@ -1,6 +1,6 @@
 # Swift-Typst
 
-[![Package tag: v1.2.0](https://img.shields.io/badge/package-v1.2.0-blue)](https://github.com/ThorFuchs/Swift-Typst/releases/tag/bridge-v1.2.0)
+[![Package tag: v2.0.0](https://img.shields.io/badge/package-v2.0.0-blue)](https://github.com/ThorFuchs/Swift-Typst/releases/tag/bridge-v2.0.0)
 [![CI](https://github.com/ThorFuchs/Swift-Typst/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-Typst/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Documentation](https://img.shields.io/badge/DocC-documentation-5B5BD6)](https://thorfuchs.github.io/Swift-Typst/)
@@ -18,7 +18,7 @@ export formats and IDE features such as completion are outside its scope. Calls
 are synchronous and do not invoke a subprocess. Changes are listed in the
 [changelog](CHANGELOG.md).
 
-> **Platform scope:** version 1.2.0 supports the platform variants and WASI host
+> **Platform scope:** version 2.0.0 supports the platform variants and WASI host
 > described below. Browser hosting, remaining license uncertainty and validation
 > limits are documented in
 > [Documentation/PRODUCTION-STATUS.md](Documentation/PRODUCTION-STATUS.md).
@@ -42,12 +42,12 @@ the previews. Names, contact details and data in the examples are fictional.
 ## Installation
 
 Add the package to a SwiftPM manifest. The SwiftPM version is the
-[v1.2.0 tag](https://github.com/ThorFuchs/Swift-Typst/tree/v1.2.0); the
-[bridge-v1.2.0 release](https://github.com/ThorFuchs/Swift-Typst/releases/tag/bridge-v1.2.0)
+[v2.0.0 tag](https://github.com/ThorFuchs/Swift-Typst/tree/v2.0.0); the
+[bridge-v2.0.0 release](https://github.com/ThorFuchs/Swift-Typst/releases/tag/bridge-v2.0.0)
 on the same commit carries the binary bridge assets:
 
 ```swift
-.package(url: "https://github.com/ThorFuchs/Swift-Typst.git", from: "1.2.0")
+.package(url: "https://github.com/ThorFuchs/Swift-Typst.git", from: "2.0.0")
 ```
 
 Use the `SwiftTypst` product from the `Swift-Typst` package. The release

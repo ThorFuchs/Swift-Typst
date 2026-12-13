@@ -9,6 +9,7 @@ not updated when the code changes.
 | Document | Content |
 | --- | --- |
 | [PRODUCTION-STATUS.md](PRODUCTION-STATUS.md) | Validated scope, CI evidence and measurements (sizes, memory, speed) per release. |
+| [RELEASE-2.0.0.md](RELEASE-2.0.0.md) | Release guide and asset checksums for 2.0.0 / `bridge-v2.0.0`. |
 | [RELEASE-1.1.0.md](RELEASE-1.1.0.md) | Release guide and asset checksums for 1.1.0 / `bridge-v1.1.0`. |
 | [RELEASE-RISK-DECISION.md](RELEASE-RISK-DECISION.md) | The release owner's krilla risk decision and the exact assets it covers ([JSON record for 1.0.0](RELEASE-RISK-DECISION.json)). |
 | [../CHANGELOG.md](../CHANGELOG.md) | Changes per release. |

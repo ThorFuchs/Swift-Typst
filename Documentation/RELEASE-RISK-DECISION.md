@@ -87,3 +87,12 @@ on are unchanged since 1.0.0:
 - SwiftPM release version `1.2.0`, tags `v1.2.0` and `bridge-v1.2.0`; the
   CI run, commit and asset checksums are recorded in
   [RELEASE-1.2.0.md](RELEASE-1.2.0.md).
+
+## Extension to 2.0.0 — pending the owner
+
+2.0.0 raises the platform floor to macOS 15 and iOS 18 and rebuilds the Apple
+bridge for it. No third-party dependency changes: krilla 0.8.2, its source
+archive, notices and `Rust/Cargo.lock` are the same as for 1.2.0. Like every
+release, 2.0.0 needs the owner's explicit decision; until it is recorded here,
+`Scripts/publish-release.sh` refuses to publish.
+

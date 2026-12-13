@@ -4,7 +4,7 @@
 # Run it on a Mac with Xcode, the GitHub CLI (logged in with write access) and
 # Python 3, in an up-to-date checkout of main.
 #
-#   Scripts/publish-release.sh 1.2.0 <ci-run-id>
+#   Scripts/publish-release.sh 2.0.0 <ci-run-id>
 #
 # See Documentation/RELEASE-<version>.md.
 set -eu
