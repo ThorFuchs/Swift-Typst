@@ -1,0 +1,17 @@
+[package]
+name = "embedded-lsp"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+anyhow.workspace = true
+crossbeam-channel.workspace = true
+log.workspace = true
+serde_json.workspace = true
+sync-ls = { workspace = true, features = ["lsp", "server", "system"] }
+tinymist = { workspace = true, features = ["no-content-hint", "system"] }
+tokio = { workspace = true, features = ["rt-multi-thread"] }

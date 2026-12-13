@@ -1,0 +1,15 @@
+{
+  "originHash" : "bd0cc7c46a84ffff64ebd665856bbd65f8ea7fbab703ddeb8b6cda10cc5ab00f",
+  "pins" : [
+    {
+      "identity" : "swift-typst",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ThorFuchs/Swift-Typst.git",
+      "state" : {
+        "revision" : "802e10c5782f6cfddf7cdcd54b0fa274beaef91c",
+        "version" : "1.1.0"
+      }
+    }
+  ],
+  "version" : 3
+}
