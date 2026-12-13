@@ -116,3 +116,19 @@ recorded with the release.
   `CTypstBridge-portable.zip`
   `b485b9813c81ee1d499b60df71d33f85da6621b87e848a6f0b4ad07fdf77346e`; see
   [RELEASE-1.3.0.md](RELEASE-1.3.0.md).
+
+## Proposed extension to the 1.4.0 lockfile (not yet decided)
+
+The package support for 1.4.0 makes the bridge depend directly on `flate2`,
+`toml` and `ecow`. This is proposed as `lockfile_extensions` entry with
+`"decision": "proposed"`; the public-candidate check accepts the lockfile only
+once the release owner changes it to `accepted` with a decision date.
+
+- New Cargo.lock SHA-256:
+  `bf127e22b59f5cc34e55087df44c08df2ee5fc9c58e83ce140d608339e1952f0`.
+- No package or version is added or changed. The only difference to the
+  1.3.0 lockfile is three dependency edges of `swift-typst-bridge` on
+  `flate2` 1.1.11, `toml` 0.8.23 and `ecow` 0.2.6, which were already in the
+  lockfile through Typst. `Notices/Rust/inventory.json` lists the same 299
+  packages and only records the new lockfile hash.
+- krilla 0.8.2, its crate archive and the upstream krilla NOTICE are unchanged.

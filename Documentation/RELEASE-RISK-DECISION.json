@@ -22,6 +22,14 @@
       "added": [
         "typst-ide 0.15.1 (Apache-2.0, typst/typst 9dfd3a08500b7896045f907433cf7b4b02434fad)"
       ]
+    },
+    {
+      "decision": "proposed",
+      "source_version": "1.4.0",
+      "cargo_lock_sha256": "bf127e22b59f5cc34e55087df44c08df2ee5fc9c58e83ce140d608339e1952f0",
+      "added": [
+        "no new package: direct dependency edges on flate2 1.1.11, toml 0.8.23 and ecow 0.2.6, already in the 1.3.0 lockfile"
+      ]
     }
   ]
 }
