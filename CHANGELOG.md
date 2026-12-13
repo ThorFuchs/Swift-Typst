@@ -3,6 +3,33 @@
 All notable changes to Swift-Typst. Versions refer to the Swift package; the
 prebuilt bridge is published under a matching `bridge-v…` release tag.
 
+## Unreleased (planned 1.4.0, bridge `bridge-v1.4.0`)
+
+Reports and accepts packages, as the base for the separate
+`SwiftTypstUniverse` product. The core still does no network or file access.
+Existing APIs are unchanged and source-compatible.
+
+### Added
+
+- Missing packages: when a document imports a package that wasn't supplied,
+  `TypstError.missingPackages` (and `TypstCompileResult.missingPackages`)
+  lists it as a `TypstPackageSpec`. The engine reports "package not found"
+  instead of "file not found" for these imports.
+- `TypstSession.setPackage(_:)`, `removePackage(_:)` and
+  `setPackageIndex(_:)` (package list for `#import "@` completions).
+- `TypstPackageArchive.unpack(_:expecting:limits:)`: unpacks a Universe
+  `.tar.gz` in memory with its own tar reader. Rejects links, devices, unsafe
+  paths, oversized archives and mismatched manifests, checks the minimum
+  compiler version and returns the manifest and the archive's SHA-256.
+- `TypstPackageSpec`, `TypstPackageVersion`, `TypstPackageIndexEntry`.
+- C API: `swift_typst_package_unpack`; session updates `setPackage`,
+  `removePackage` and `setPackageIndex`.
+
+### Dependencies
+
+- The bridge now names `flate2`, `toml` and `ecow` directly. All three were
+  already in `Cargo.lock` through Typst, so no new crate or license is added.
+
 ## 1.3.0 (bridge `bridge-v1.3.0`)
 
 Adds editing sessions with language services. Existing APIs are unchanged and

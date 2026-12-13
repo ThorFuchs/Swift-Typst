@@ -206,14 +206,18 @@ public struct TypstCompiler: Sendable {
         }
         let (metadata, pdf) = try Self.metadata(handle, as: Metadata.self)
         guard metadata.status == "ok" else {
-            throw TypstError(.init(rawValue: metadata.status), message: metadata.message, diagnostics: metadata.diagnostics)
+            throw TypstError(
+                .init(rawValue: metadata.status), message: metadata.message,
+                diagnostics: metadata.diagnostics, missingPackages: metadata.missingPackages ?? []
+            )
         }
         return TypstCompileResult(
             pdf: pdf,
             pageCount: metadata.pageCount,
             documentPageCount: metadata.documentPageCount,
             warnings: metadata.diagnostics,
-            positions: metadata.positions ?? []
+            positions: metadata.positions ?? [],
+            missingPackages: metadata.missingPackages ?? []
         )
     }
 
@@ -287,6 +291,7 @@ private struct Metadata: Decodable {
     let pageCount: Int
     let documentPageCount: Int
     let positions: [TypstLabelPosition]?
+    let missingPackages: [TypstPackageSpec]?
 }
 
 private extension TypstPDFCreator {

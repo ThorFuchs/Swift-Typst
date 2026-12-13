@@ -1975,9 +1975,12 @@ dependencies = [
 name = "swift-typst-bridge"
 version = "0.1.0"
 dependencies = [
+ "ecow",
+ "flate2",
  "serde",
  "serde_json",
  "time",
+ "toml",
  "typst",
  "typst-assets",
  "typst-ide",

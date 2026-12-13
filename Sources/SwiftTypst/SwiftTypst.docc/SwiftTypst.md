@@ -25,7 +25,8 @@ itself establish support for browser hosts.
 Compilation is synchronous and can be expensive. Schedule work away from the
 main actor in interactive applications. For editors that recompile on every
 change, see <doc:RepeatedCompilation>. Supply all resources explicitly: the
-compiler does not discover system fonts or fetch packages over the network.
+compiler does not discover system fonts or fetch packages over the network;
+it reports missing packages so the caller can supply them (see <doc:Packages>).
 
 ## Topics
 
@@ -43,6 +44,14 @@ compiler does not discover system fonts or fetch packages over the network.
 - ``TypstFile``
 - ``TypstPackage``
 - ``TypstFontSet``
+
+### Packages
+
+- <doc:Packages>
+- ``TypstPackageSpec``
+- ``TypstPackageVersion``
+- ``TypstPackageArchive``
+- ``TypstPackageIndexEntry``
 
 ### Editors and live previews
 
