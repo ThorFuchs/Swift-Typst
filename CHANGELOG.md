@@ -30,9 +30,9 @@ source-compatible.
 
 - Adds `typst-ide` 0.15.1 (Apache-2.0, from the same upstream Typst release
   as the other `typst` crates). It is the only new crate in `Cargo.lock`; the
-  Rust license inventory now covers 299 packages. The release owner's risk
-  decision is bound to the lockfile, so this change needs the owner's
-  decision recorded in `Documentation/RELEASE-RISK-DECISION.md` before release.
+  Rust license inventory now covers 299 packages. The release owner extended
+  the krilla risk decision to the new lockfile on 13 December 2026
+  (`Documentation/RELEASE-RISK-DECISION.md`).
 
 ## 1.2.0 — unreleased (bridge `bridge-v1.2.0`)
 

@@ -88,13 +88,15 @@ on are unchanged since 1.0.0:
   CI run, commit and asset checksums are recorded in
   [RELEASE-1.2.0.md](RELEASE-1.2.0.md).
 
-## Proposed: lockfile extension for 1.3.0 (awaiting the owner's decision)
+## Extension to the 1.3.0 lockfile (13 December 2026)
 
-The session API adds one crate, so `Rust/Cargo.lock` changes and the decision
-above no longer covers it. This section and the `lockfile_extensions` entry in
-`RELEASE-RISK-DECISION.json` are recorded as `"proposed"`; the public-candidate
-check accepts the new lockfile only once the owner changes the entry to
-`"accepted"` with a decision date.
+On 13 December 2026, the release owner explicitly extended the same decision,
+with the same reasoning and safeguards, to the dependency lockfile of the
+session API (1.3.0). This is a new decision for the lockfile below, not a
+silent inheritance. It is recorded as the accepted `lockfile_extensions` entry
+in `RELEASE-RISK-DECISION.json`; the public-candidate check accepts this
+lockfile in addition to the 1.0.0 one. Release assets and their checksums are
+recorded with the release.
 
 - New Cargo.lock SHA-256:
   `4eca0586704557fd692c1b442ee67685dc585e26cac908cbcdd1d9d29659b890`.
