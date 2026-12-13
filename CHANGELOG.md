@@ -3,7 +3,7 @@
 All notable changes to Swift-Typst. Versions refer to the Swift package; the
 prebuilt bridge is published under a matching `bridge-v…` release tag.
 
-## 1.2.0 — unreleased (bridge `bridge-v1.2.0`)
+## 1.2.0 — 12 December 2026 (bridge `bridge-v1.2.0`)
 
 The Swift API and the Typst compiler are unchanged from 1.1.0; only the
 prebuilt bridge archives change. Use 1.2.0 to link Swift-Typst into an app

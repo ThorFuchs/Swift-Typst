@@ -1,4 +1,25 @@
-# Implementation status — 1.1.0 released 11 December 2026
+# Implementation status — 1.2.0 released 12 December 2026
+
+## 1.2.0 (12 December 2026)
+
+1.2.0 changes only the Apple bridge archives: they are prelinked to export only
+the `swift_typst_*` C functions, so Swift-Typst links into an app together with
+other Rust-based packages. The Swift API, Typst 0.15.1, the Rust dependency set
+(298 Cargo packages, see below) and the portable asset are unchanged from 1.1.0.
+Release guide and asset checksums: [RELEASE-1.2.0.md](RELEASE-1.2.0.md).
+
+### Published release (12 December 2026)
+
+Tags `v1.2.0` and `bridge-v1.2.0` point to `26229c0`. The digests GitHub
+reports for both public release assets match the checksums in `Package.swift`
+on `main` (`1c3195e9…` Apple, `0cb3bdb4…` portable; the portable asset is
+byte-identical to `bridge-v1.1.0`).
+A fresh SwiftPM package on Linux x86_64 (Swift 6.4.2) without Rust depended on
+`exact: "1.2.0"` on 13 December 2026, resolved the portable artifact bundle
+(Linux glibc/musl and WASI slices only), built in Release and compiled a
+one-page PDF. A fresh macOS/Xcode consumer of the public Apple asset is to be
+checked by the release owner.
+
 
 ## 1.1.0 changes and measurements (10 December 2026)
 
