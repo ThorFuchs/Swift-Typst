@@ -55,7 +55,9 @@ services on typst-ide, so one engine serves preview and language features
 1. **PR #6:** CI was still running at handover (Linux/WASI/musl in progress,
    macOS/iOS/DocC queued). Check `gh api repos/ThorFuchs/Swift-Typst/commits/2dcdd5f/check-runs`.
    DocC was not built locally; watch the "Build DocC reference" job for warnings.
-   Wake-up check-in `trig_016hc3fyfBmKqbZLoG58Wun6` (16:12 UTC) belongs to the old session.
+   The old session deleted its CI check-in reminder and unsubscribed from PR #6
+   and Swift-Highlight PR #22; nothing watches them now. First step for the new
+   session: check CI on `2dcdd5f` and subscribe to both PRs if they should be watched.
 2. **Release 1.3.0 (owner):** new bridge assets with session symbols, bump
    `Package.swift` URLs/checksums, release notes, extend risk-decision doc with asset checksums.
    The current `bridge-v1.2.0` binary does NOT contain `swift_typst_session_*`.
