@@ -72,7 +72,7 @@ cat > "$work/consumer/Package.swift" <<MANIFEST
 import PackageDescription
 let package = Package(
     name: "Consumer",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v15)],
     dependencies: [.package(url: "https://github.com/$repo.git", exact: "$version")],
     targets: [.executableTarget(name: "Consumer", dependencies: [.product(name: "SwiftTypst", package: "Swift-Typst")])]
 )

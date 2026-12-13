@@ -16,7 +16,7 @@ let bridge = portableBridge
 
 let package = Package(
     name: "Swift-Typst",
-    platforms: [.macOS(.v14), .iOS(.v17)],
+    platforms: [.macOS(.v15), .iOS(.v18)],
     products: [.library(name: "SwiftTypst", targets: ["SwiftTypst"])],
     targets: [
         bridge,

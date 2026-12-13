@@ -13,11 +13,11 @@ target=${1:?"Usage: prelink-apple.sh <rust-target> <input.a> <output.a>"}
 input=${2:?"Usage: prelink-apple.sh <rust-target> <input.a> <output.a>"}
 output=${3:?"Usage: prelink-apple.sh <rust-target> <input.a> <output.a>"}
 case "$target" in
-  aarch64-apple-darwin) triple=arm64-apple-macos14.0 sdk=macosx ;;
-  x86_64-apple-darwin) triple=x86_64-apple-macos14.0 sdk=macosx ;;
-  aarch64-apple-ios) triple=arm64-apple-ios17.0 sdk=iphoneos ;;
-  aarch64-apple-ios-sim) triple=arm64-apple-ios17.0-simulator sdk=iphonesimulator ;;
-  x86_64-apple-ios) triple=x86_64-apple-ios17.0-simulator sdk=iphonesimulator ;;
+  aarch64-apple-darwin) triple=arm64-apple-macos15.0 sdk=macosx ;;
+  x86_64-apple-darwin) triple=x86_64-apple-macos15.0 sdk=macosx ;;
+  aarch64-apple-ios) triple=arm64-apple-ios18.0 sdk=iphoneos ;;
+  aarch64-apple-ios-sim) triple=arm64-apple-ios18.0-simulator sdk=iphonesimulator ;;
+  x86_64-apple-ios) triple=x86_64-apple-ios18.0-simulator sdk=iphonesimulator ;;
   *) echo "Not an Apple target: $target" >&2; exit 1 ;;
 esac
 work=$(mktemp -d "${TMPDIR:-/tmp}/swift-typst-prelink.XXXXXX")

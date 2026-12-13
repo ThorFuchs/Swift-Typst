@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "TypstGallery",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v15)],
     dependencies: [.package(name: "Swift-Typst", path: "../..")],
     targets: [
         .executableTarget(name: "Gallery", dependencies: [

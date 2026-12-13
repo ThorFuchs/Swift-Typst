@@ -9,7 +9,7 @@ rm -f "$work/graphs"/*.json
 arch=$(uname -m)
 case "$arch" in arm64|x86_64) ;; *) echo "Unsupported macOS architecture: $arch" >&2; exit 1 ;; esac
 xcrun swiftc -emit-module -module-name SwiftTypst -swift-version 6 \
-  -target "$arch-apple-macosx14.0" \
+  -target "$arch-apple-macosx15.0" \
   -I "$root/Sources/CTypstBridge/include" \
   -module-cache-path "$work/cache" \
   -emit-symbol-graph -emit-symbol-graph-dir "$work/graphs" \
