@@ -1,5 +1,10 @@
 # Swift-Typst example gallery
 
+> The [example catalog](Catalog/README.md) is the broader, maintained
+> reference: 33 examples in eleven types and three tiers, used by
+> Swift-Diagram-Gallery. This six-document gallery stays as the README
+> showcase.
+
 Six independent, single-page Typst documents demonstrate editorial layout,
 mathematics, tables, a résumé and a letter. Each preview is rasterized from a
 PDF produced by the `TypstCompiler` API and the package's bundled fonts. The

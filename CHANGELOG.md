@@ -12,6 +12,16 @@ prebuilt bridge is published under a matching `bridge-v…` release tag.
   the same versions; `bridge-v2.0.0` is the first bridge built for them.
 - The Swift API and Typst 0.15.1 are unchanged from 1.2.0.
 
+### Added
+
+- An official example catalog in `Examples/Catalog`: 33 Typst examples in
+  eleven types (documents, typography, mathematics, tables, lists and
+  references, grids and layout, page setup, code, color and gradients,
+  drawing and shapes, scripting and data), each with a simple, an advanced
+  and a showcase tier, described by `catalog.json`. Swift-Diagram-Gallery
+  copies it at build time. `CatalogTests` checks the manifest and compiles
+  every example with the bundled fonts, requiring no warnings.
+
 ## 1.2.0 — 2026-12-12 (bridge `bridge-v1.2.0`)
 
 The Swift API and the Typst compiler are unchanged from 1.1.0; only the

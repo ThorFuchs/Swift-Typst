@@ -39,6 +39,13 @@ fonts. Select a preview to explore its Typst source.
 See the [gallery guide](Examples/README.md) to render the PDFs and regenerate
 the previews. Names, contact details and data in the examples are fictional.
 
+For a broader reference, the [example catalog](Examples/Catalog/README.md)
+covers eleven kinds of Typst content, from documents, typography, mathematics
+and tables to page setup, drawing, color and scripting, each with a simple, an
+advanced and a showcase example. Its manifest, `Examples/Catalog/catalog.json`,
+is what Swift-Diagram-Gallery copies, and `CatalogTests` compiles every
+example on CI.
+
 ## Installation
 
 Add the package to a SwiftPM manifest. The SwiftPM version is the
