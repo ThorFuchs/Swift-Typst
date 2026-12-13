@@ -9,14 +9,17 @@ The release branch prepares everything except the GitHub release itself. CI on
 the branch builds the two bridge assets; `Package.swift` on the branch contains
 their URLs under `bridge-v2.0.0` and their SwiftPM checksums.
 
-Prepared assets: CI run _to be filled in_ (commit _to be filled in_).
+Prepared assets: CI run [49109472381](https://github.com/ThorFuchs/Swift-Typst/actions/runs/49109472381)
+(commit `77bb565`).
 
 | Asset | SHA-256 |
 | --- | --- |
-| `CTypstBridge-apple.zip` | _to be filled in_ |
-| `CTypstBridge-portable.zip` | _to be filled in_ |
+| `CTypstBridge-apple.zip` | `35a10b8f845f53790fcf7523a99f5c380d38ab97b2c6b0ded0747a9e9e4007cb` |
+| `CTypstBridge-portable.zip` | `0cb3bdb4104de0e6ea69eb0b32c003b585a22593e0437135ca8f4ed80cc3ccc1` |
 
-Later runs rebuild the assets; their checksums can differ. Always upload the
+The portable asset is byte-for-byte the one of `bridge-v1.2.0`: the platform
+floor changes only the Apple targets, and the Linux and WASI builds are
+reproducible. Later runs rebuild the assets; their checksums can differ. Always upload the
 files whose checksums match `Package.swift`.
 
 ## Licence scope
