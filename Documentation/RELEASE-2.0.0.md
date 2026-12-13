@@ -21,8 +21,8 @@ files whose checksums match `Package.swift`.
 
 ## Licence scope
 
-The krilla risk decision needs the owner's extension to 2.0.0; see
-[RELEASE-RISK-DECISION.md](RELEASE-RISK-DECISION.md).
+The release owner extended the krilla risk decision to the 2.0.0 assets on
+13 December 2026; see [RELEASE-RISK-DECISION.md](RELEASE-RISK-DECISION.md).
 
 ## Steps for the owner
 

@@ -105,7 +105,7 @@ a `TypstFontSet` or through `TypstProject.fonts`. Font selection affects layout,
 text extraction; see [the font investigation](Documentation/FONT-INVESTIGATION.md).
 The krilla/resvg provenance and historical font distribution questions remain
 documented in [Notices/README.md](Notices/README.md). The release owner's
-decision on the remaining krilla risk, scoped to the exact 1.0.0, 1.1.0 and 1.2.0
+decision on the remaining krilla risk, scoped to the exact 1.0.0, 1.1.0, 1.2.0 and 2.0.0
 assets, is recorded in [RELEASE-RISK-DECISION.md](Documentation/RELEASE-RISK-DECISION.md).
 
 ## Editors and live previews

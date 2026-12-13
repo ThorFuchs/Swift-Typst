@@ -88,11 +88,18 @@ on are unchanged since 1.0.0:
   CI run, commit and asset checksums are recorded in
   [RELEASE-1.2.0.md](RELEASE-1.2.0.md).
 
-## Extension to 2.0.0 — pending the owner
+## Extension to 2.0.0 (13 December 2026)
 
-2.0.0 raises the platform floor to macOS 15 and iOS 18 and rebuilds the Apple
-bridge for it. No third-party dependency changes: krilla 0.8.2, its source
-archive, notices and `Rust/Cargo.lock` are the same as for 1.2.0. Like every
-release, 2.0.0 needs the owner's explicit decision; until it is recorded here,
-`Scripts/publish-release.sh` refuses to publish.
+On 13 December 2026, the release owner explicitly extended the same decision,
+with the same reasoning and safeguards, to the 2.0.0 release. This is a new
+decision for the assets below, not a silent inheritance. The inputs it rests
+on are unchanged since 1.0.0:
 
+- krilla 0.8.2 crate, upstream krilla NOTICE and Cargo.lock: the same SHA-256
+  values as listed above (`Rust/Cargo.lock` checked on the release branch).
+- No third-party dependency was added. The only change to the bridge is the
+  deployment target of the Apple archives, now macOS 15 and iOS 18. The
+  archives contain the same unmodified krilla source archive and notices.
+- SwiftPM release version `2.0.0`, tags `v2.0.0` and `bridge-v2.0.0`; the
+  CI run, commit and asset checksums are recorded in
+  [RELEASE-2.0.0.md](RELEASE-2.0.0.md).
