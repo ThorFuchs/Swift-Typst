@@ -58,6 +58,14 @@ services on typst-ide, so one engine serves preview and language features
    The old session deleted its CI check-in reminder and unsubscribed from PR #6
    and Swift-Highlight PR #22; nothing watches them now. First step for the new
    session: check CI on `2dcdd5f` and subscribe to both PRs if they should be watched.
+   **CI result on `2dcdd5f` (checked 13 Dec, 21:05 UTC):** Linux gnu/musl (x86_64, arm64)
+   and WASI green. **"Build DocC reference" failed:** DocC treats missing parameter docs
+   as errors ("Parameter 'path' is missing documentation", "Parameter 'offset' …"), so the
+   new `TypstSession` methods (`setSource`, `setFile`, `completions`, `tooltip`,
+   `definition`, `jump`, `documentPositions`, `semanticTokens`, …) need `- Parameters:`
+   blocks. macOS, iOS and the asset/combine jobs were cancelled (not failed); re-run
+   after the DocC fix. Scratch material from the old container is archived in
+   `Handover/scratch/` (this branch only).
 2. **Release 1.3.0 (owner):** new bridge assets with session symbols, bump
    `Package.swift` URLs/checksums, release notes, extend risk-decision doc with asset checksums.
    The current `bridge-v1.2.0` binary does NOT contain `swift_typst_session_*`.
