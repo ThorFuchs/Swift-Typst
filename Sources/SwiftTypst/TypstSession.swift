@@ -95,6 +95,42 @@ public final class TypstSession: @unchecked Sendable {
         try self.update([update], blob: Data())
     }
 
+    /// Adds a package, or replaces all files of a package with the same spec.
+    ///
+    /// Use it after a compile reports ``TypstError/missingPackages``, for
+    /// example with an archive unpacked by ``TypstPackageArchive``.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if the name is not a
+    ///   valid spec, the package has no files, or a path is invalid.
+    public func setPackage(_ package: TypstPackage) throws {
+        var blob = Data()
+        var files: [PackageFileRange] = []
+        for (path, file) in package.files.sorted(by: { $0.key < $1.key }) {
+            let data = file.data
+            files.append(.init(path: path, offset: blob.count, length: data.count))
+            blob.append(data)
+        }
+        var update = UpdateRequest(kind: "setPackage")
+        update.spec = package.name
+        update.files = files
+        try self.update([update], blob: blob)
+    }
+
+    /// Removes all files of a package.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if the package isn't loaded.
+    public func removePackage(_ spec: TypstPackageSpec) throws {
+        var update = UpdateRequest(kind: "removePackage")
+        update.spec = spec.description
+        try self.update([update], blob: Data())
+    }
+
+    /// Sets the packages offered when completing `#import "@`. Without
+    /// a colon only the newest version of each package is offered.
+    public func setPackageIndex(_ entries: [TypstPackageIndexEntry]) throws {
+        var update = UpdateRequest(kind: "setPackageIndex")
+        update.entries = entries.map { .init(spec: $0.spec.description, description: $0.description) }
+        try self.update([update], blob: Data())
+    }
+
     @discardableResult
     private func update(_ updates: [UpdateRequest], blob: Data) throws -> UpdateReply {
         let json = try TypstCompiler.encode(updates)
@@ -322,6 +358,9 @@ private struct UpdateRequest: Encodable {
     var length: Int?
     var unixSeconds: Int64?
     var localOffsetSeconds: Int?
+    var spec: String?
+    var files: [PackageFileRange]?
+    var entries: [PackageIndexEntryRequest]?
 
     init(kind: String, path: String? = nil, text: String? = nil, offset: Int? = nil, length: Int? = nil) {
         self.kind = kind
@@ -338,6 +377,9 @@ private struct UpdateRequest: Encodable {
         try container.encodeIfPresent(text, forKey: .text)
         try container.encodeIfPresent(offset, forKey: .offset)
         try container.encodeIfPresent(length, forKey: .length)
+        try container.encodeIfPresent(spec, forKey: .spec)
+        try container.encodeIfPresent(files, forKey: .files)
+        try container.encodeIfPresent(entries, forKey: .entries)
         if kind == "setClock" {
             // `null` means no clock, so it must be encoded explicitly.
             try container.encode(unixSeconds, forKey: .unixSeconds)
@@ -345,8 +387,11 @@ private struct UpdateRequest: Encodable {
         }
     }
 
-    private enum CodingKeys: String, CodingKey { case kind, path, text, offset, length, unixSeconds, localOffsetSeconds }
+    private enum CodingKeys: String, CodingKey { case kind, path, text, offset, length, unixSeconds, localOffsetSeconds, spec, files, entries }
 }
+
+private struct PackageFileRange: Encodable { let path: String; let offset: Int; let length: Int }
+private struct PackageIndexEntryRequest: Encodable { let spec: String; let description: String? }
 
 private struct UpdateReply: Decodable {
     struct Edit: Decodable { let path: String; let start: Int; let end: Int }

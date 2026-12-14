@@ -1,6 +1,6 @@
 # Swift-Typst
 
-[![Package tag: v1.3.0](https://img.shields.io/badge/package-v1.3.0-blue)](https://github.com/ThorFuchs/Swift-Typst/releases/tag/bridge-v1.3.0)
+[![Package tag: v1.4.0](https://img.shields.io/badge/package-v1.4.0-blue)](https://github.com/ThorFuchs/Swift-Typst/releases/tag/bridge-v1.4.0)
 [![CI](https://github.com/ThorFuchs/Swift-Typst/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-Typst/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Documentation](https://img.shields.io/badge/DocC-documentation-5B5BD6)](https://thorfuchs.github.io/Swift-Typst/)
@@ -18,7 +18,7 @@ export formats and IDE features such as completion are outside its scope. Calls
 are synchronous and do not invoke a subprocess. Changes are listed in the
 [changelog](CHANGELOG.md).
 
-> **Platform scope:** version 1.3.0 supports the platform variants and WASI host
+> **Platform scope:** version 1.4.0 supports the platform variants and WASI host
 > described below. Browser hosting, remaining license uncertainty and validation
 > limits are documented in
 > [Documentation/PRODUCTION-STATUS.md](Documentation/PRODUCTION-STATUS.md).
@@ -42,12 +42,12 @@ the previews. Names, contact details and data in the examples are fictional.
 ## Installation
 
 Add the package to a SwiftPM manifest. The SwiftPM version is the
-[v1.3.0 tag](https://github.com/ThorFuchs/Swift-Typst/tree/v1.3.0); the
-[bridge-v1.3.0 release](https://github.com/ThorFuchs/Swift-Typst/releases/tag/bridge-v1.3.0)
+[v1.4.0 tag](https://github.com/ThorFuchs/Swift-Typst/tree/v1.4.0); the
+[bridge-v1.4.0 release](https://github.com/ThorFuchs/Swift-Typst/releases/tag/bridge-v1.4.0)
 on the same commit carries the binary bridge assets:
 
 ```swift
-.package(url: "https://github.com/ThorFuchs/Swift-Typst.git", from: "1.3.0")
+.package(url: "https://github.com/ThorFuchs/Swift-Typst.git", from: "1.4.0")
 ```
 
 Use the `SwiftTypst` product from the `Swift-Typst` package. The release
@@ -58,6 +58,12 @@ on macOS hosts (Xcode, Xcode Cloud, SwiftPM on a Mac) SwiftPM downloads only
 variants; other hosts download `CTypstBridge-portable.zip` with the Linux glibc
 and musl (arm64/x86_64) and WASI variants. Building for Linux or WASI from a Mac
 therefore needs a locally built bridge.
+
+To load [Typst Universe](https://typst.app/universe) packages (`#import "@preview/…"`),
+also add the experimental `SwiftTypstUniverse` product. It downloads, checks and
+caches the packages a document imports and hands them to a `TypstSession`; the
+`SwiftTypst` product itself never accesses the network. See the
+[package guide](https://thorfuchs.github.io/Swift-Typst/documentation/swifttypst/packages).
 
 ## Compile a document
 
@@ -105,7 +111,7 @@ a `TypstFontSet` or through `TypstProject.fonts`. Font selection affects layout,
 text extraction; see [the font investigation](Documentation/FONT-INVESTIGATION.md).
 The krilla/resvg provenance and historical font distribution questions remain
 documented in [Notices/README.md](Notices/README.md). The release owner's
-decision on the remaining krilla risk, scoped to the exact 1.0.0, 1.1.0, 1.2.0 and 1.3.0
+decision on the remaining krilla risk, scoped to the exact 1.0.0, 1.1.0, 1.2.0, 1.3.0 and 1.4.0
 assets, is recorded in [RELEASE-RISK-DECISION.md](Documentation/RELEASE-RISK-DECISION.md).
 
 ## Editors and live previews

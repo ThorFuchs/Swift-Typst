@@ -11,9 +11,12 @@ name = "swift_typst_bridge"
 crate-type = ["staticlib"]
 
 [dependencies]
+ecow = "0.2"
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 time = "0.3"
+toml = { version = "0.8", default-features = false, features = ["parse"] }
 typst = "=0.15.1"
 typst-layout = "=0.15.1"
 typst-pdf = "=0.15.1"

@@ -35,9 +35,9 @@ The bundled selection includes Libertinus Serif, STIX Two Text and Math, and
 DejaVu Sans Mono. Font choices affect layout, glyph coverage, and PDF text
 extraction.
 
-Use a ``TypstPackage`` with its complete identity and files to provide an
-explicit local package. Package discovery and network fetching are not
-provided. See the repository's example gallery for complete document sources.
+Use a ``TypstPackage`` with its complete identity and files to provide a
+package. The compiler doesn't fetch packages itself, but it reports the ones a
+document imports and lacks; see <doc:Packages>. See the repository's example gallery for complete document sources.
 
 ## Configure PDF output
 

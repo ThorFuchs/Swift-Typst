@@ -74,4 +74,11 @@ SwiftTypstResult *swift_typst_session_query(
     const uint8_t *request, size_t request_len
 );
 void swift_typst_session_free(SwiftTypstSession *session);
+/* Unpacks a package archive (.tar.gz) in memory. request is JSON
+   ({"spec": "@preview/name:1.0.0", "limits": {...}}); the result's data holds
+   the files and its metadata lists them as ranges. No file or network access. */
+SwiftTypstResult *swift_typst_package_unpack(
+    const uint8_t *request, size_t request_len,
+    const uint8_t *archive, size_t archive_len
+);
 #endif
