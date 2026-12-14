@@ -9,6 +9,7 @@ not updated when the code changes.
 | Document | Content |
 | --- | --- |
 | [PRODUCTION-STATUS.md](PRODUCTION-STATUS.md) | Validated scope, CI evidence and measurements (sizes, memory, speed) per release. |
+| [RELEASE-1.4.0.md](RELEASE-1.4.0.md) | Release guide and asset checksums for 1.4.0 / `bridge-v1.4.0` (Universe packages, `SwiftTypstUniverse`). |
 | [RELEASE-1.3.0.md](RELEASE-1.3.0.md) | Release guide and asset checksums for 1.3.0 / `bridge-v1.3.0` (editing sessions). |
 | [RELEASE-1.2.0.md](RELEASE-1.2.0.md) | Release guide and asset checksums for 1.2.0 / `bridge-v1.2.0` (prelinked Apple archives). |
 | [RELEASE-1.1.0.md](RELEASE-1.1.0.md) | Release guide and asset checksums for 1.1.0 / `bridge-v1.1.0`. |

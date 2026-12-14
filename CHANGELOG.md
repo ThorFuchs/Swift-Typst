@@ -3,7 +3,7 @@
 All notable changes to Swift-Typst. Versions refer to the Swift package; the
 prebuilt bridge is published under a matching `bridge-v…` release tag.
 
-## Unreleased (planned 1.4.0, bridge `bridge-v1.4.0`)
+## 1.4.0 (bridge `bridge-v1.4.0`)
 
 Reports and accepts packages, as the base for the separate
 `SwiftTypstUniverse` product. The core still does no network or file access.
@@ -43,7 +43,7 @@ Existing APIs are unchanged and source-compatible.
 - The bridge now names `flate2`, `toml` and `ecow` directly. All three were
   already in `Cargo.lock` through Typst, so no new crate or license is added.
 
-## 1.3.0 (bridge `bridge-v1.3.0`)
+## 1.3.0 — 14 December 2026 (bridge `bridge-v1.3.0`)
 
 Adds editing sessions with language services. Existing APIs are unchanged and
 source-compatible.
