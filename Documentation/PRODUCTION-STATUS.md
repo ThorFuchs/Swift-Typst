@@ -1,4 +1,27 @@
-# Implementation status — 1.2.0 released 12 December 2026
+# Implementation status — 1.3.0 released 14 December 2026
+
+## 1.3.0 (14 December 2026)
+
+1.3.0 adds editing sessions with language services: `TypstSession`, built on
+upstream `typst-ide` 0.15.1, keeps a project in memory, reparses incrementally
+and answers completions, tooltips, definitions, preview jumps, document
+positions and semantic tokens. Existing Swift and C APIs are unchanged; Typst
+stays at 0.15.1. The Rust dependency set grows by one package, `typst-ide`
+(299 Cargo packages); the release owner extended the krilla risk decision to
+this lockfile. Release guide and asset checksums:
+[RELEASE-1.3.0.md](RELEASE-1.3.0.md).
+
+### Published release (14 December 2026)
+
+Tags `v1.3.0` and `bridge-v1.3.0` point to `10e648d`. The digests GitHub
+reports for both public release assets match the checksums in `Package.swift`
+on `main` (`55a35c17…` Apple, `b485b981…` portable), both built by CI run
+49144669101.
+A fresh SwiftPM package on Linux x86_64 (Swift 6.4.2) without Rust depended on
+`exact: "1.3.0"` on 14 December 2026, resolved the portable artifact bundle,
+compiled a one-page PDF and returned session completions (182 items, including
+a `#let` binding of the document). A fresh macOS/Xcode consumer of the public
+Apple asset is checked by `Scripts/publish-release.sh`.
 
 ## 1.2.0 (12 December 2026)
 
