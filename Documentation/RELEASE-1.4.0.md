@@ -12,13 +12,12 @@ The release branch prepares everything except the GitHub release itself. CI on
 the branch builds the two bridge assets; `Package.swift` on the branch contains
 their URLs under `bridge-v1.4.0` and their SwiftPM checksums.
 
-Prepared assets: pending, recorded here once CI on the release commit has built
-them.
+Prepared assets: CI run [49222250428](https://github.com/ThorFuchs/Swift-Typst/actions/runs/49222250428) (commit `5d61e1bb6b1369054703a3794e34f356cab83422`).
 
 | Asset | SHA-256 |
 | --- | --- |
-| `CTypstBridge-apple.zip` | pending |
-| `CTypstBridge-portable.zip` | pending |
+| `CTypstBridge-apple.zip` | `4acddab024d0a2f7f69dd238cef1648ce181aac3d6e196d108ebb416f672b576` |
+| `CTypstBridge-portable.zip` | `5f6bd7c53e0132b08dd9aeebda79ee1df7f4fdfc04cd09af98fe0bf62fb20918` |
 
 Later runs rebuild the assets; their checksums can differ. Always upload the
 files whose checksums match `Package.swift`.
@@ -47,9 +46,9 @@ With the GitHub CLI on a Mac, in an up-to-date checkout of `main`:
 1. Merge the release pull request (lesson from 1.1.0: merge before tagging).
 2. Run
 
-       Scripts/publish-release.sh 1.4.0 <ci-run-id>
+       Scripts/publish-release.sh 1.4.0 49222250428
 
-   with the CI run named above. It downloads the two assets from that CI run,
+   It downloads the two assets from that CI run,
    checks them against the checksums in `Package.swift` on `main`, creates the
    release `bridge-v1.4.0` on the `main` commit with exactly these two files,
    creates and pushes the annotated tag `v1.4.0` on the same commit, downloads
