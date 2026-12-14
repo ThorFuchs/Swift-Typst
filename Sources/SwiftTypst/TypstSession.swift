@@ -223,6 +223,18 @@ public final class TypstSession: @unchecked Sendable {
         try query(.init(kind: "semanticTokens", path: path ?? main)) ?? []
     }
 
+    /// The markup headings of a source (`= Title`), in order, for an
+    /// outline or a table of contents.
+    ///
+    /// The headings come from the parser alone, so they are available before
+    /// the first compile and while the source has errors. Headings that code
+    /// creates, such as `#heading[...]` or headings from show rules, are not
+    /// included.
+    /// - Parameter path: The source file; `nil` is the entry point.
+    public func outline(in path: String? = nil) throws -> [TypstHeading] {
+        try query(.init(kind: "outline", path: path ?? main)) ?? []
+    }
+
     private func query<T: Decodable>(_ request: QueryRequest) throws -> T? {
         let json = try TypstCompiler.encode(request)
         let handle = json.withUnsafeBytes { json in
@@ -348,6 +360,26 @@ public struct TypstSemanticToken: Sendable, Equatable, Decodable {
     /// `raw`, `label`, `ref`, `heading`, `marker`, `term`, `math-delim`,
     /// `math-op`, `key`, `op`, `num`, `str`, `func`, `pol` or `error`.
     public let tag: String
+}
+
+/// A markup heading of a source, as ``TypstSession/outline(in:)`` reports it.
+/// Offsets are UTF-8 offsets into the source.
+public struct TypstHeading: Sendable, Equatable, Decodable {
+    /// The level: 1 for `=`, 2 for `==` and so on.
+    public let level: Int
+    /// The heading's text without markup, with whitespace collapsed.
+    public let title: String
+    /// Where the heading starts, at its marker.
+    public let start: Int
+    /// Where the heading ends, after its text or its label.
+    public let end: Int
+    /// Where the heading's text starts, after the marker.
+    public let titleStart: Int
+    /// Where the heading's text ends, before the label.
+    public let titleEnd: Int
+    /// The label right after the heading (`= Intro <intro>`), without the
+    /// angle brackets.
+    public let label: String?
 }
 
 private struct UpdateRequest: Encodable {

@@ -162,6 +162,7 @@ let hover = try session.tooltip(at: cursor)             // .code("42"), .text(â€
 let target = try session.definition(at: cursor)         // source range or std item
 let jump = try session.jump(page: 1, x: 72, y: 120)     // preview click â†’ source
 let tokens = try session.semanticTokens()               // parser highlighting
+let headings = try session.outline()                    // = Title, level, range
 ```
 
 See the DocC article *Editing sessions and language services*.

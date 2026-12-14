@@ -77,3 +77,20 @@ private func session(_ text: String, inputs: [String: String] = [:]) throws -> T
     #expect(error?.code == .cancelled)
     try session.setClock(.fixed(Date(timeIntervalSince1970: 0), localOffsetSeconds: 0))
 }
+
+@Test func sessionListsHeadingsForAnOutline() throws {
+    let text = "= Einführung <intro>\nText\n== *Details* \\#1\n#heading[Code]"
+    let session = try session(text)
+    let headings = try session.outline()
+    #expect(headings.map(\.level) == [1, 2])
+    #expect(headings.map(\.title) == ["Einführung", "Details #1"])
+    #expect(headings[0].label == "intro")
+    #expect(headings[1].label == nil)
+    let utf8 = Array(text.utf8)
+    #expect(String(decoding: utf8[headings[0].titleStart..<headings[0].titleEnd], as: UTF8.self) == "Einführung")
+    #expect(String(decoding: utf8[headings[0].start..<headings[0].end], as: UTF8.self) == "= Einführung <intro>")
+
+    // Before any compile and with errors, from the parser alone.
+    try session.setSource("#let = \n= Broken\n== Still here", at: "main.typ")
+    #expect(try session.outline().map(\.title) == ["Broken", "Still here"])
+}

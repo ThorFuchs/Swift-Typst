@@ -55,6 +55,12 @@ one finished doesn't replace the newer layout.
   appears in the preview.
 - ``TypstSession/semanticTokens(in:)`` classifies the source with Typst's own
   parser, using the class names of Typst's HTML highlighter.
+- ``TypstSession/outline(in:)`` lists the source's markup headings
+  (`= Title`) with their level, plain-text title, ranges and label, for an
+  outline sidebar or an LSP `textDocument/documentSymbol` answer. Like the
+  semantic tokens, it needs only the parser, so it works before the first
+  compile and while the source has errors. Headings created by code
+  (`#heading[...]`, show rules) are not listed.
 
 Completions, hovers and definitions work on the current sources even before
 the first compile. Label completions, label hovers and the jump queries need a
