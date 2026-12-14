@@ -309,7 +309,7 @@ jobs:
       - name: Test the x86_64 slice under Rosetta
         run: |
           arch -x86_64 /usr/bin/true 2>/dev/null || sudo softwareupdate --install-rosetta --agree-to-license
-          test "$(arch -x86_64 /usr/bin/arch)" = i386
+          test "$(arch -x86_64 /usr/bin/uname -m)" = x86_64
           # Processes started under Rosetta prefer x86_64, so the universal
           # Xcode toolchain builds and runs the tests and consumer as x86_64.
           arch -x86_64 env -u TOOLCHAINS xcrun swift test --scratch-path "$RUNNER_TEMP/x86_64"
