@@ -3,7 +3,7 @@
 All notable changes to Swift-Typst. Versions refer to the Swift package; the
 prebuilt bridge is published under a matching `bridge-v…` release tag.
 
-## 1.3.0 (bridge `bridge-v1.3.0`)
+## 1.3.0 — 14 December 2026 (bridge `bridge-v1.3.0`)
 
 Adds editing sessions with language services. Existing APIs are unchanged and
 source-compatible.
