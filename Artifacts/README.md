@@ -40,7 +40,11 @@ candidate variants and merges them into the two checksum-verified release
 assets with `Scripts/make-release-assets.py`, which also writes `SHA256SUMS`
 and the exact `configure-binary-target.py` command. The `apple_asset` and
 `portable_asset` CI jobs then test the downloaded assets as SwiftPM/Xcode
-dependencies without Rust. A prior
+dependencies without Rust. Hosted macOS runners are scarce, so the
+platform-independent Rust and Swift tests run on Linux only. The `macos` job
+builds both macOS slices on Apple silicon (x86_64 is cross-compiled) and the
+`ios` job both iOS slices; `apple_asset` tests the merged Apple asset once on
+macOS (arm64 natively, x86_64 under Rosetta) and on the iOS Simulator. A prior
 Book-font run passed, but the current STIX production tree requires a fresh
 matrix run; see [production status](../Documentation/PRODUCTION-STATUS.md).
 Candidate artifacts are not release approval: the explicit release gate fails
