@@ -1,5 +1,7 @@
 # Releasing 1.3.0 and `bridge-v1.3.0`
 
+**Released 14 December 2026:** tags `v1.3.0` and `bridge-v1.3.0` on `10e648d`; the public assets match the checksums below. The rest of this guide records how the release was prepared.
+
 1.3.0 adds editing sessions with language services (`TypstSession`, built on
 upstream `typst-ide` 0.15.1). Existing Swift and C APIs are unchanged and
 source-compatible; Typst stays at 0.15.1. The bridge exports five new C
