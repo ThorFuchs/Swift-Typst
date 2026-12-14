@@ -3,7 +3,38 @@
 All notable changes to Swift-Typst. Versions refer to the Swift package; the
 prebuilt bridge is published under a matching `bridge-v…` release tag.
 
-## 1.2.0 — unreleased (bridge `bridge-v1.2.0`)
+## 1.3.0 (bridge `bridge-v1.3.0`)
+
+Adds editing sessions with language services. Existing APIs are unchanged and
+source-compatible.
+
+### Added
+
+- `TypstSession`: a long-lived project for editors. `setSource(_:at:)`
+  reparses only the changed part of a file, `setFile`, `removeFile` and
+  `setClock` update the project, and `compile(options:export:)` compiles the
+  current state; with `export: false` only layout runs.
+- Language services on the same session, with no second engine:
+  `completions(in:at:explicit:)`, `tooltip(in:at:side:)`,
+  `definition(in:at:side:)`, `jump(page:x:y:)` (click in the preview to
+  source), `documentPositions(in:at:)` (source to preview) and
+  `semanticTokens(in:)` (highlighting from Typst's parser). Offsets are UTF-8
+  byte offsets.
+- Updates and queries don't wait for a running compile; a compile works on a
+  snapshot of the sources, and queries use the layout of the last successful
+  compile.
+- C API: `swift_typst_session_create`, `_update`, `_compile`, `_query` and
+  `_free`.
+
+### Dependencies
+
+- Adds `typst-ide` 0.15.1 (Apache-2.0, from the same upstream Typst release
+  as the other `typst` crates). It is the only new crate in `Cargo.lock`; the
+  Rust license inventory now covers 299 packages. The release owner extended
+  the krilla risk decision to the new lockfile on 13 December 2026
+  (`Documentation/RELEASE-RISK-DECISION.md`).
+
+## 1.2.0 — 12 December 2026 (bridge `bridge-v1.2.0`)
 
 The Swift API and the Typst compiler are unchanged from 1.1.0; only the
 prebuilt bridge archives change. Use 1.2.0 to link Swift-Typst into an app

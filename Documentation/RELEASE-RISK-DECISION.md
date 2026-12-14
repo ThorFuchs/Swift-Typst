@@ -87,3 +87,32 @@ on are unchanged since 1.0.0:
 - SwiftPM release version `1.2.0`, tags `v1.2.0` and `bridge-v1.2.0`; the
   CI run, commit and asset checksums are recorded in
   [RELEASE-1.2.0.md](RELEASE-1.2.0.md).
+
+## Extension to the 1.3.0 lockfile (13 December 2026)
+
+On 13 December 2026, the release owner explicitly extended the same decision,
+with the same reasoning and safeguards, to the dependency lockfile of the
+session API (1.3.0). This is a new decision for the lockfile below, not a
+silent inheritance. It is recorded as the accepted `lockfile_extensions` entry
+in `RELEASE-RISK-DECISION.json`; the public-candidate check accepts this
+lockfile in addition to the 1.0.0 one. Release assets and their checksums are
+recorded with the release.
+
+- New Cargo.lock SHA-256:
+  `4eca0586704557fd692c1b442ee67685dc585e26cac908cbcdd1d9d29659b890`.
+- The only added package is `typst-ide` 0.15.1 from crates.io, licensed
+  Apache-2.0, published from the same upstream Typst commit
+  (`9dfd3a08500b7896045f907433cf7b4b02434fad`) as the `typst` crates already
+  in the lockfile, with the same captured LICENSE and NOTICE. No other package
+  or version changes.
+- krilla 0.8.2, its crate archive and the upstream krilla NOTICE are unchanged
+  and stay pinned by the SHA-256 values above. The krilla finding itself is
+  unchanged.
+
+- SwiftPM release version `1.3.0`, tags `v1.3.0` and `bridge-v1.3.0`. Assets
+  from CI run 49144669101 (commit `d5acb368737dc0a17e7ca53440ee6854018b22f6`):
+  `CTypstBridge-apple.zip`
+  `55a35c17a948aeb3d62671888935139bdea6113fb9d4bc461c3de7bb5e55fb1a` and
+  `CTypstBridge-portable.zip`
+  `b485b9813c81ee1d499b60df71d33f85da6621b87e848a6f0b4ad07fdf77346e`; see
+  [RELEASE-1.3.0.md](RELEASE-1.3.0.md).

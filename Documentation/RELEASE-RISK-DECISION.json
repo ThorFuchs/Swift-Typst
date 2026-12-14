@@ -12,5 +12,16 @@
   "source_version": "1.0.0",
   "tested_commit": "04a0f7fc770a438980217cc9d3ccc37aac994735",
   "public_history": "clean-candidate-only",
-  "independent_legal_review": false
+  "independent_legal_review": false,
+  "lockfile_extensions": [
+    {
+      "decision": "accepted",
+      "decision_date": "2026-12-13",
+      "source_version": "1.3.0",
+      "cargo_lock_sha256": "4eca0586704557fd692c1b442ee67685dc585e26cac908cbcdd1d9d29659b890",
+      "added": [
+        "typst-ide 0.15.1 (Apache-2.0, typst/typst 9dfd3a08500b7896045f907433cf7b4b02434fad)"
+      ]
+    }
+  ]
 }

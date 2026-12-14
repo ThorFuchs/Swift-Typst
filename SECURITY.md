@@ -4,8 +4,10 @@
 
 | Version | Supported |
 | --- | --- |
-| 1.1.x | Yes |
-| 1.0.x | No, please upgrade to 1.1 |
+| 1.3.x | Yes |
+| 1.2.x | No, please upgrade to 1.3 (source-compatible) |
+| 1.1.x | No, please upgrade to 1.3 (source-compatible) |
+| 1.0.x | No, please upgrade to 1.3 |
 
 ## Reporting a vulnerability
 

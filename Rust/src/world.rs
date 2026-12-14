@@ -1,4 +1,4 @@
-use std::{collections::{BTreeMap, HashMap}, str::FromStr, sync::{Arc, Mutex}};
+use std::{collections::{BTreeMap, HashMap}, ops::Range, str::FromStr, sync::{Arc, Mutex}};
 use typst::{
     Library, LibraryExt, World,
     diag::{FileError, FileResult},
@@ -10,6 +10,7 @@ use typst::{
 };
 use crate::{Request, fonts::{self, FontCollection, FontSet}};
 
+#[derive(Clone)]
 pub struct MemoryWorld {
     library: Arc<LazyHash<Library>>,
     main: FileId,
@@ -68,6 +69,76 @@ impl MemoryWorld {
             clock: request.clock_unix_seconds,
             local_offset: request.local_offset_seconds,
         })
+    }
+}
+
+impl MemoryWorld {
+    /// The identifier of a project file.
+    pub fn project_file(&self, relative: &str) -> Result<FileId, String> {
+        Ok(FileId::new(RootedPath::new(VirtualRoot::Project, path(relative)?)))
+    }
+
+    /// The current source of a project file.
+    pub fn project_source(&self, relative: &str) -> Result<Source, String> {
+        let id = self.project_file(relative)?;
+        self.sources.get(&id).cloned().ok_or_else(|| format!("source not found: {relative}"))
+    }
+
+    /// Replaces or adds the text of a project file. An existing source is
+    /// updated incrementally, so only the changed part is parsed again and
+    /// the next compile reuses everything else. Returns the changed byte range.
+    pub fn set_source(&mut self, relative: &str, text: &str) -> Result<Range<usize>, String> {
+        let id = self.project_file(relative)?;
+        let range = match self.sources.get_mut(&id) {
+            Some(source) => source.replace(text),
+            None => {
+                self.sources.insert(id, Source::new(id, text.to_owned()));
+                0..text.len()
+            }
+        };
+        self.files.insert(id, Bytes::new(text.as_bytes().to_vec()));
+        Ok(range)
+    }
+
+    /// Replaces or adds a binary project file, such as an image.
+    pub fn set_file(&mut self, relative: &str, data: &[u8]) -> Result<(), String> {
+        let id = self.project_file(relative)?;
+        self.sources.remove(&id);
+        if let Ok(text) = std::str::from_utf8(data) {
+            self.sources.insert(id, Source::new(id, text.to_owned()));
+        }
+        self.files.insert(id, Bytes::new(data.to_vec()));
+        Ok(())
+    }
+
+    /// Removes a project file; the main file can't be removed.
+    pub fn remove_file(&mut self, relative: &str) -> Result<(), String> {
+        let id = self.project_file(relative)?;
+        if id == self.main { return Err("the main source can't be removed".into()); }
+        self.sources.remove(&id);
+        self.files.remove(&id);
+        Ok(())
+    }
+
+    /// Updates the clock exposed to `datetime.today()`.
+    pub fn set_clock(&mut self, unix_seconds: Option<i64>, local_offset_seconds: i32) -> Result<(), String> {
+        if unix_seconds.is_some_and(|seconds| time::OffsetDateTime::from_unix_timestamp(seconds).is_err()) {
+            return Err("invalid clock timestamp".into());
+        }
+        if local_offset_seconds.unsigned_abs() >= 86_400 { return Err("local UTC offset must be less than 24 hours".into()); }
+        self.clock = unix_seconds;
+        self.local_offset = local_offset_seconds;
+        Ok(())
+    }
+}
+
+impl typst_ide::IdeWorld for MemoryWorld {
+    fn upcast(&self) -> &dyn World { self }
+
+    fn files(&self) -> Vec<FileId> {
+        let mut files: Vec<FileId> = self.files.keys().copied().collect();
+        files.sort_by_key(|id| display_id(*id));
+        files
     }
 }
 

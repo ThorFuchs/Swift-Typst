@@ -5,6 +5,8 @@ the `swift_typst_*` C functions, so an app can link Swift-Typst together with
 other Rust-based packages such as Swift-VectorKit and Swift-GraphViz. The Swift
 API and Typst 0.15.1 are unchanged.
 
+**Released 12 December 2026:** tags `v1.2.0` and `bridge-v1.2.0` on `26229c0`; the public assets match the checksums below. The rest of this guide records how the release was prepared.
+
 The release branch prepares everything except the GitHub release itself. CI on
 the branch builds the two bridge assets; `Package.swift` on the branch contains
 their URLs under `bridge-v1.2.0` and their SwiftPM checksums.

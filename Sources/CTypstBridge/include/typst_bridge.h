@@ -7,6 +7,7 @@
 typedef struct SwiftTypstResult SwiftTypstResult;
 typedef struct SwiftTypstFontSet SwiftTypstFontSet;
 typedef struct SwiftTypstCancellation SwiftTypstCancellation;
+typedef struct SwiftTypstSession SwiftTypstSession;
 
 /* Buffers are borrowed for the call. The result and its buffers are Rust-owned. */
 SwiftTypstResult *swift_typst_compile(
@@ -43,4 +44,34 @@ SwiftTypstCancellation *swift_typst_cancellation_create(void);
 void swift_typst_cancellation_cancel(const SwiftTypstCancellation *cancellation);
 bool swift_typst_cancellation_is_cancelled(const SwiftTypstCancellation *cancellation);
 void swift_typst_cancellation_free(SwiftTypstCancellation *cancellation);
+
+/* Editing sessions keep one world, incrementally updated sources and the last
+   layout. All results are SwiftTypstResult values whose metadata holds JSON;
+   offsets are UTF-8 byte offsets. A session may be used from several threads. */
+/* Takes the same request and blob as swift_typst_compile. On a configuration
+   error returns null and stores a result describing it in error (if non-null). */
+SwiftTypstSession *swift_typst_session_create(
+    const uint8_t *request, size_t request_len,
+    const uint8_t *blob, size_t blob_len,
+    const SwiftTypstFontSet *font_set,
+    SwiftTypstResult **error
+);
+/* Applies a JSON array of updates atomically; blob (may be null) holds the
+   bytes referenced by setFile updates. */
+SwiftTypstResult *swift_typst_session_update(
+    const SwiftTypstSession *session,
+    const uint8_t *request, size_t request_len,
+    const uint8_t *blob, size_t blob_len
+);
+/* options may be null when options_len is 0; cancellation may be null. */
+SwiftTypstResult *swift_typst_session_compile(
+    const SwiftTypstSession *session,
+    const uint8_t *options, size_t options_len,
+    const SwiftTypstCancellation *cancellation
+);
+SwiftTypstResult *swift_typst_session_query(
+    const SwiftTypstSession *session,
+    const uint8_t *request, size_t request_len
+);
+void swift_typst_session_free(SwiftTypstSession *session);
 #endif
