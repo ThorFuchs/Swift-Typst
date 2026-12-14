@@ -116,3 +116,29 @@ recorded with the release.
   `CTypstBridge-portable.zip`
   `b485b9813c81ee1d499b60df71d33f85da6621b87e848a6f0b4ad07fdf77346e`; see
   [RELEASE-1.3.0.md](RELEASE-1.3.0.md).
+
+## Extension to the 1.4.0 lockfile (13 December 2026)
+
+On 13 December 2026, the release owner explicitly extended the same decision,
+with the same reasoning and safeguards, to the lockfile of the package support
+planned for 1.4.0, which makes the bridge depend directly on `flate2`, `toml`
+and `ecow`. This is a new decision for the lockfile below, not a silent
+inheritance. It is recorded as the accepted `lockfile_extensions` entry in
+`RELEASE-RISK-DECISION.json`.
+
+- New Cargo.lock SHA-256:
+  `bf127e22b59f5cc34e55087df44c08df2ee5fc9c58e83ce140d608339e1952f0`.
+- No package or version is added or changed. The only difference to the
+  1.3.0 lockfile is three dependency edges of `swift-typst-bridge` on
+  `flate2` 1.1.11, `toml` 0.8.23 and `ecow` 0.2.6, which were already in the
+  lockfile through Typst. `Notices/Rust/inventory.json` lists the same 299
+  packages and only records the new lockfile hash.
+- krilla 0.8.2, its crate archive and the upstream krilla NOTICE are unchanged.
+
+- SwiftPM release version `1.4.0`, tags `v1.4.0` and `bridge-v1.4.0`. Assets
+  from CI run 49222250428 (commit `5d61e1bb6b1369054703a3794e34f356cab83422`):
+  `CTypstBridge-apple.zip`
+  `4acddab024d0a2f7f69dd238cef1648ce181aac3d6e196d108ebb416f672b576` and
+  `CTypstBridge-portable.zip`
+  `5f6bd7c53e0132b08dd9aeebda79ee1df7f4fdfc04cd09af98fe0bf62fb20918`; see
+  [RELEASE-1.4.0.md](RELEASE-1.4.0.md).

@@ -1,5 +1,6 @@
 //! Internal Swift-Typst C bridge. All returned storage remains Rust-owned.
 mod fonts;
+mod package;
 mod session;
 mod sha256;
 mod world;
@@ -255,6 +256,25 @@ fn compile_world(
     world: &MemoryWorld, options: &PdfOptions, labels: &[(String, Label)], export: bool,
     token: Option<&Cancellation>,
 ) -> (CompileResult, Option<PagedDocument>) {
+    let world = &world.with_fresh_probe();
+    let (output, document) = compile_probed(world, options, labels, export, token);
+    (with_missing_packages(output, world.missing_packages()), document)
+}
+
+/// Adds `missingPackages` to a result's metadata when packages are missing.
+fn with_missing_packages(mut output: CompileResult, missing: Vec<String>) -> CompileResult {
+    if missing.is_empty() { return output; }
+    if let Ok(serde_json::Value::Object(mut metadata)) = serde_json::from_slice(&output.metadata) {
+        metadata.insert("missingPackages".into(), missing.into());
+        if let Ok(bytes) = serde_json::to_vec(&metadata) { output.metadata = bytes; }
+    }
+    output
+}
+
+fn compile_probed(
+    world: &MemoryWorld, options: &PdfOptions, labels: &[(String, Label)], export: bool,
+    token: Option<&Cancellation>,
+) -> (CompileResult, Option<PagedDocument>) {
     if is_cancelled(token) { return (cancelled(), None); }
     let compiled = typst::compile::<PagedDocument>(world);
     let mut diagnostics: Vec<_> = compiled.warnings.iter().map(|d| diagnostic(world, d)).collect();
@@ -435,6 +455,20 @@ pub unsafe extern "C" fn swift_typst_session_compile(
 pub unsafe extern "C" fn swift_typst_session_query(session: *const session::Session, request: *const u8, request_len: usize) -> *mut CompileResult {
     if session.is_null() || request.is_null() || request_len > isize::MAX as usize { return std::ptr::null_mut(); }
     guarded(|| unsafe { (*session).query(slice::from_raw_parts(request, request_len)) })
+}
+
+/// Unpacks a package archive (`.tar.gz`). `request` is JSON
+/// (`{"spec": "@preview/name:1.0.0", "limits": {...}}`); the result's data
+/// holds the files, its metadata lists them as ranges plus the manifest and
+/// the archive's SHA-256. No file system or network access.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn swift_typst_package_unpack(request: *const u8, request_len: usize, archive: *const u8, archive_len: usize) -> *mut CompileResult {
+    if request.is_null() || archive.is_null() || request_len > isize::MAX as usize || archive_len > isize::MAX as usize { return std::ptr::null_mut(); }
+    guarded(|| {
+        // SAFETY: The caller promises valid buffers of the given lengths.
+        let (request, archive) = unsafe { (slice::from_raw_parts(request, request_len), slice::from_raw_parts(archive, archive_len)) };
+        package::unpack_request(request, archive)
+    })
 }
 
 #[unsafe(no_mangle)]

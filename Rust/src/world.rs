@@ -1,7 +1,8 @@
-use std::{collections::{BTreeMap, HashMap}, ops::Range, str::FromStr, sync::{Arc, Mutex}};
+use std::{collections::{BTreeMap, HashMap, HashSet}, ops::Range, str::FromStr, sync::{Arc, Mutex}};
+use ecow::EcoString;
 use typst::{
     Library, LibraryExt, World,
-    diag::{FileError, FileResult},
+    diag::{FileError, FileResult, PackageError},
     foundations::{Bytes, Datetime, Dict, Duration, IntoValue, NativeElement, Recipe, Selector, Styles, Transformation},
     syntax::{FileId, RootedPath, Source, Span, VirtualPath, VirtualRoot, package::PackageSpec},
     text::{Font, FontBook, FontFamily, FontList, TextElem},
@@ -19,7 +20,19 @@ pub struct MemoryWorld {
     fonts: Arc<FontCollection>,
     clock: Option<i64>,
     local_offset: i32,
+    /// Packages with at least one supplied file.
+    packages: HashSet<PackageSpec>,
+    /// Package index shown by package completions.
+    index: Arc<Vec<(PackageSpec, Option<EcoString>)>>,
+    /// Packages the last compile asked for but that weren't supplied. Each
+    /// compile gets a fresh probe (`with_fresh_probe`); comemo replays the
+    /// tracked file calls when it validates a cache hit, so cached results
+    /// still report their missing packages.
+    missing: Arc<Mutex<HashSet<PackageSpec>>>,
 }
+
+/// One file of a package given to `MemoryWorld::set_package`.
+pub struct PackageFile<'a> { pub path: &'a str, pub data: &'a [u8] }
 
 fn path(input: &str) -> Result<VirtualPath, String> {
     if input.is_empty() || input.starts_with('/') || input.contains('\\') || input.contains('\0')
@@ -28,6 +41,9 @@ fn path(input: &str) -> Result<VirtualPath, String> {
     }
     VirtualPath::new(input).map_err(|e| format!("invalid virtual path {input:?}: {e}"))
 }
+
+/// Checks a relative virtual path without building it.
+pub fn validate_path(input: &str) -> Result<(), String> { path(input).map(|_| ()) }
 
 fn buffer(blob: &[u8], offset: usize, length: usize) -> Result<&[u8], String> {
     let end = offset.checked_add(length).ok_or("buffer range overflow")?;
@@ -39,9 +55,14 @@ impl MemoryWorld {
         let main = FileId::new(RootedPath::new(VirtualRoot::Project, path(&request.main)?));
         let mut files = HashMap::new();
         let mut sources = HashMap::new();
+        let mut packages = HashSet::new();
         for file in &request.files {
             let root = match &file.package {
-                Some(spec) => VirtualRoot::Package(PackageSpec::from_str(spec).map_err(|e| e.to_string())?),
+                Some(spec) => {
+                    let spec = PackageSpec::from_str(spec).map_err(|e| e.to_string())?;
+                    packages.insert(spec.clone());
+                    VirtualRoot::Package(spec)
+                }
                 None => VirtualRoot::Project,
             };
             let id = FileId::new(RootedPath::new(root, path(&file.path)?));
@@ -68,6 +89,9 @@ impl MemoryWorld {
             main, files, sources, fonts,
             clock: request.clock_unix_seconds,
             local_offset: request.local_offset_seconds,
+            packages,
+            index: Arc::new(Vec::new()),
+            missing: Arc::default(),
         })
     }
 }
@@ -120,6 +144,74 @@ impl MemoryWorld {
         Ok(())
     }
 
+    /// Replaces all files of a package, or adds the package.
+    pub fn set_package(&mut self, spec: &str, files: &[PackageFile<'_>]) -> Result<(), String> {
+        let spec = PackageSpec::from_str(spec).map_err(|e| e.to_string())?;
+        if files.is_empty() { return Err(format!("package {spec} has no files")); }
+        self.drop_package(&spec);
+        let root = VirtualRoot::Package(spec.clone());
+        for file in files {
+            let id = FileId::new(RootedPath::new(root.clone(), path(file.path)?));
+            if self.files.contains_key(&id) { return Err(format!("duplicate virtual path: {spec}/{}", file.path)); }
+            if let Ok(text) = std::str::from_utf8(file.data) {
+                self.sources.insert(id, Source::new(id, text.to_owned()));
+            }
+            self.files.insert(id, Bytes::new(file.data.to_vec()));
+        }
+        self.packages.insert(spec);
+        Ok(())
+    }
+
+    /// Removes all files of a package. Removing an absent package is an error.
+    pub fn remove_package(&mut self, spec: &str) -> Result<(), String> {
+        let spec = PackageSpec::from_str(spec).map_err(|e| e.to_string())?;
+        if !self.packages.contains(&spec) { return Err(format!("package not loaded: {spec}")); }
+        self.drop_package(&spec);
+        Ok(())
+    }
+
+    fn drop_package(&mut self, spec: &PackageSpec) {
+        let inside = |id: &FileId| matches!(id.get().root(), VirtualRoot::Package(p) if p == spec);
+        self.files.retain(|id, _| !inside(id));
+        self.sources.retain(|id, _| !inside(id));
+        self.packages.remove(spec);
+    }
+
+    /// Sets the package list offered by package completions.
+    pub fn set_package_index(&mut self, entries: &[(String, Option<String>)]) -> Result<(), String> {
+        let mut index = Vec::with_capacity(entries.len());
+        for (spec, description) in entries {
+            let spec = PackageSpec::from_str(spec).map_err(|e| format!("invalid package {spec:?}: {e}"))?;
+            index.push((spec, description.as_deref().map(EcoString::from)));
+        }
+        self.index = Arc::new(index);
+        Ok(())
+    }
+
+    /// A copy that records missing packages in a probe of its own.
+    pub fn with_fresh_probe(&self) -> Self {
+        Self { missing: Arc::default(), ..self.clone() }
+    }
+
+    /// Packages requested but not supplied since the probe was created,
+    /// in canonical `@namespace/name:version` form, sorted.
+    pub fn missing_packages(&self) -> Vec<String> {
+        let missing = self.missing.lock().unwrap_or_else(|e| e.into_inner());
+        let mut list: Vec<String> = missing.iter().map(ToString::to_string).collect();
+        list.sort();
+        list
+    }
+
+    /// The error for a file that isn't supplied. Files of packages that
+    /// weren't supplied at all report the package, so callers can fetch it.
+    fn not_found(&self, id: FileId) -> FileError {
+        if let VirtualRoot::Package(spec) = id.get().root() && !self.packages.contains(spec) {
+            self.missing.lock().unwrap_or_else(|e| e.into_inner()).insert(spec.clone());
+            return FileError::Package(PackageError::NotFound(spec.clone()));
+        }
+        FileError::NotFound(id.vpath().get_without_slash().into())
+    }
+
     /// Updates the clock exposed to `datetime.today()`.
     pub fn set_clock(&mut self, unix_seconds: Option<i64>, local_offset_seconds: i32) -> Result<(), String> {
         if unix_seconds.is_some_and(|seconds| time::OffsetDateTime::from_unix_timestamp(seconds).is_err()) {
@@ -140,6 +232,8 @@ impl typst_ide::IdeWorld for MemoryWorld {
         files.sort_by_key(|id| display_id(*id));
         files
     }
+
+    fn packages(&self) -> &[(PackageSpec, Option<EcoString>)] { &self.index }
 }
 
 /// Returns the standard library for the inputs. The most recently built
@@ -186,10 +280,10 @@ impl World for MemoryWorld {
     fn source(&self, id: FileId) -> FileResult<Source> {
         if let Some(source) = self.sources.get(&id) { return Ok(source.clone()); }
         if self.files.contains_key(&id) { return Err(FileError::InvalidUtf8); }
-        Err(FileError::NotFound(id.vpath().get_without_slash().into()))
+        Err(self.not_found(id))
     }
     fn file(&self, id: FileId) -> FileResult<Bytes> {
-        self.files.get(&id).cloned().ok_or_else(|| FileError::NotFound(id.vpath().get_without_slash().into()))
+        self.files.get(&id).cloned().ok_or_else(|| self.not_found(id))
     }
     fn font(&self, index: usize) -> Option<Font> { self.fonts.fonts.get(index).cloned() }
     fn today(&self, offset: Option<Duration>) -> Option<Datetime> {

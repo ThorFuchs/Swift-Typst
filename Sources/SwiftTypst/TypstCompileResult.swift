@@ -13,6 +13,10 @@ public struct TypstCompileResult: Sendable {
     /// The located elements for ``TypstCompileOptions/labels``, grouped by
     /// label in the requested order and in document order within each label.
     public let positions: [TypstLabelPosition]
+    /// Packages the document imports that were not supplied, sorted.
+    /// Usually empty here: a missing import fails the compile, and the
+    /// packages are then in ``TypstError/missingPackages``.
+    public var missingPackages: [TypstPackageSpec] = []
 }
 
 /// The layout position of one labelled element.

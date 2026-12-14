@@ -20,7 +20,7 @@ use typst_ide::{Completion, CompletionKind, Definition, Jump, Tooltip};
 use typst_layout::PagedDocument;
 use crate::{
     CompileResult, Cancellation, PDFOptions, Request, compile_world, configuration_error, labels, pdf_options,
-    fonts::FontSet, world::{MemoryWorld, display_id},
+    fonts::FontSet, world::{MemoryWorld, PackageFile, display_id},
 };
 
 pub struct Session {
@@ -65,7 +65,23 @@ enum Update {
     RemoveFile { path: String },
     #[serde(rename_all = "camelCase")]
     SetClock { unix_seconds: Option<i64>, local_offset_seconds: i32 },
+    /// Replaces all files of a package; `files` index the update blob.
+    #[serde(rename_all = "camelCase")]
+    SetPackage { spec: String, files: Vec<PackageFileRange> },
+    #[serde(rename_all = "camelCase")]
+    RemovePackage { spec: String },
+    /// Sets the packages offered by `@namespace/` completions.
+    #[serde(rename_all = "camelCase")]
+    SetPackageIndex { entries: Vec<PackageIndexEntry> },
 }
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PackageFileRange { path: String, offset: usize, length: usize }
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PackageIndexEntry { spec: String, #[serde(default)] description: Option<String> }
 
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -149,6 +165,16 @@ impl Session {
                 },
                 Update::RemoveFile { path } => world.remove_file(&path),
                 Update::SetClock { unix_seconds, local_offset_seconds } => world.set_clock(unix_seconds, local_offset_seconds),
+                Update::SetPackage { spec, files } => files.iter()
+                    .map(|file| match file.offset.checked_add(file.length).and_then(|end| blob.get(file.offset..end)) {
+                        Some(data) => Ok(PackageFile { path: &file.path, data }),
+                        None => Err(format!("file range out of bounds: {spec}/{}", file.path)),
+                    })
+                    .collect::<Result<Vec<_>, _>>()
+                    .and_then(|files| world.set_package(&spec, &files)),
+                Update::RemovePackage { spec } => world.remove_package(&spec),
+                Update::SetPackageIndex { entries } => world.set_package_index(
+                    &entries.into_iter().map(|e| (e.spec, e.description)).collect::<Vec<_>>()),
             };
             if let Err(message) = outcome { return failure(message); }
         }
@@ -419,5 +445,107 @@ mod tests {
         for expected in [("=", "heading"), ("Intro", "heading"), ("<intro>", "label"), ("#let", "key"), ("1", "num"), ("// note", "comment"), ("*bold*", "strong")] {
             assert!(tokens.iter().any(|t| *t == expected), "missing {expected:?} in {tokens:?}");
         }
+    }
+
+    fn compile(session: &Session) -> Json {
+        metadata(&session.compile(br#"{"export": false}"#, None))
+    }
+
+    fn update(session: &Session, updates: Json, blob: &[u8]) -> Json {
+        metadata(&session.update(&serde_json::to_vec(&updates).unwrap(), blob))
+    }
+
+    fn set_package(session: &Session, spec: &str, files: &[(&str, &str)]) -> Json {
+        let mut blob = Vec::new();
+        let ranges: Vec<Json> = files.iter().map(|(path, text)| {
+            let range = json!({ "path": path, "offset": blob.len(), "length": text.len() });
+            blob.extend_from_slice(text.as_bytes());
+            range
+        }).collect();
+        update(session, json!([{ "kind": "setPackage", "spec": spec, "files": ranges }]), &blob)
+    }
+
+    #[test]
+    fn reports_missing_packages_until_they_are_supplied() {
+        let text = "#import \"@preview/outer:1.0.0\": greet\n#greet";
+        let session = session(text);
+        for _ in 0..2 {
+            // The second compile is served from comemo's cache and must
+            // still report the package.
+            let result = compile(&session);
+            assert_eq!(result["status"], "compilationFailed");
+            assert_eq!(result["missingPackages"], json!(["@preview/outer:1.0.0"]));
+            let message = result["diagnostics"][0]["message"].as_str().unwrap();
+            assert!(message.contains("package not found"), "{message}");
+        }
+        // The supplied package imports another one, which is reported next.
+        let outer = "#import \"@preview/inner:0.2.0\": name\n#let greet = [Hello #name]";
+        assert_eq!(set_package(&session, "@preview/outer:1.0.0", &[("typst.toml", "[package]"), ("lib.typ", outer)])["status"], "ok");
+        // Without a manifest Typst can't find the entrypoint; supply one.
+        let manifest = "[package]\nname = \"outer\"\nversion = \"1.0.0\"\nentrypoint = \"lib.typ\"";
+        set_package(&session, "@preview/outer:1.0.0", &[("typst.toml", manifest), ("lib.typ", outer)]);
+        let result = compile(&session);
+        assert_eq!(result["missingPackages"], json!(["@preview/inner:0.2.0"]), "{result}");
+        let manifest = "[package]\nname = \"inner\"\nversion = \"0.2.0\"\nentrypoint = \"lib.typ\"";
+        set_package(&session, "@preview/inner:0.2.0", &[("typst.toml", manifest), ("lib.typ", "#let name = [World]")]);
+        let result = compile(&session);
+        assert_eq!(result["status"], "ok", "{result}");
+        assert!(result.get("missingPackages").is_none(), "{result}");
+        // Removing it brings the report back.
+        assert_eq!(update(&session, json!([{ "kind": "removePackage", "spec": "@preview/inner:0.2.0" }]), &[])["status"], "ok");
+        assert_eq!(compile(&session)["missingPackages"], json!(["@preview/inner:0.2.0"]));
+    }
+
+    #[test]
+    fn missing_file_inside_a_supplied_package_is_not_a_missing_package() {
+        let session = session("#import \"@preview/demo:1.0.0\"");
+        let manifest = "[package]\nname = \"demo\"\nversion = \"1.0.0\"\nentrypoint = \"lib.typ\"";
+        set_package(&session, "@preview/demo:1.0.0", &[("typst.toml", manifest)]);
+        let result = compile(&session);
+        assert_eq!(result["status"], "compilationFailed");
+        assert!(result.get("missingPackages").is_none(), "{result}");
+    }
+
+    #[test]
+    fn rejects_invalid_package_updates_atomically() {
+        let session = session("Hi");
+        for updates in [
+            json!([{ "kind": "setPackage", "spec": "not a spec", "files": [{ "path": "a.typ", "offset": 0, "length": 0 }] }]),
+            json!([{ "kind": "setPackage", "spec": "@preview/a:1.0.0", "files": [] }]),
+            json!([{ "kind": "setPackage", "spec": "@preview/a:1.0.0", "files": [{ "path": "../a.typ", "offset": 0, "length": 0 }] }]),
+            json!([{ "kind": "setPackage", "spec": "@preview/a:1.0.0", "files": [{ "path": "a.typ", "offset": 0, "length": 9 }] }]),
+            json!([{ "kind": "removePackage", "spec": "@preview/a:1.0.0" }]),
+            json!([{ "kind": "setPackageIndex", "entries": [{ "spec": "bad" }] }]),
+        ] {
+            let result = update(&session, updates.clone(), &[]);
+            assert_eq!(result["status"], "error", "{updates}");
+        }
+        assert_eq!(set(&session, "Ho")["revision"], 1, "failed updates leave the revision alone");
+    }
+
+    #[test]
+    fn completes_packages_from_the_index() {
+        let text = "#import \"@\"";
+        let session = session(text);
+        let index = json!([{ "kind": "setPackageIndex", "entries": [
+            { "spec": "@preview/cetz:0.4.2", "description": "Drawing" },
+            { "spec": "@preview/cetz:0.3.0" },
+        ] }]);
+        assert_eq!(update(&session, index, &[])["status"], "ok");
+        let result = query(&session, json!({ "kind": "complete", "path": "main.typ", "offset": text.len() - 1, "explicit": true }));
+        let labels: Vec<_> = result["completions"].as_array().unwrap().iter().map(|c| c["label"].as_str().unwrap().to_owned()).collect();
+        assert!(labels.iter().any(|l| l.contains("cetz:0.4.2")), "{labels:?}");
+        assert!(!labels.iter().any(|l| l.contains("cetz:0.3.0")), "only the newest version without a colon: {labels:?}");
+    }
+
+    #[test]
+    fn unpacked_archive_feeds_a_session() {
+        let archive = crate::package::tests::package("demo", "1.0.0", "#let greet = [Hi from demo]");
+        let output = crate::package::unpack_request(br#"{"spec":"@preview/demo:1.0.0"}"#, &archive);
+        let meta = metadata(&output);
+        let session = session("#import \"@preview/demo:1.0.0\": greet\n#greet");
+        let updates = json!([{ "kind": "setPackage", "spec": "@preview/demo:1.0.0", "files": meta["files"] }]);
+        assert_eq!(update(&session, updates, &output.pdf)["status"], "ok");
+        assert_eq!(compile(&session)["status"], "ok");
     }
 }

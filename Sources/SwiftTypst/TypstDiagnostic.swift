@@ -85,6 +85,10 @@ public struct TypstError: Error, Sendable, CustomStringConvertible {
     public let message: String?
     /// Engine diagnostics associated with the failure.
     public let diagnostics: [TypstDiagnostic]
+    /// Packages the document imports that were not supplied, sorted. Supply
+    /// them with ``TypstSession/setPackage(_:)`` or ``TypstProject/packages``
+    /// and compile again; their own imports may then be reported.
+    public let missingPackages: [TypstPackageSpec]
 
     /// A readable summary of the failure.
     public var description: String {
@@ -92,10 +96,11 @@ public struct TypstError: Error, Sendable, CustomStringConvertible {
             ?? diagnostics.first?.message ?? "Typst error: \(code.rawValue)"
     }
 
-    init(_ code: Code, message: String? = nil, diagnostics: [TypstDiagnostic] = []) {
+    init(_ code: Code, message: String? = nil, diagnostics: [TypstDiagnostic] = [], missingPackages: [TypstPackageSpec] = []) {
         self.code = code
         self.message = message
         self.diagnostics = diagnostics
+        self.missingPackages = missingPackages
     }
 }
 
