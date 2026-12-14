@@ -25,6 +25,19 @@ Existing APIs are unchanged and source-compatible.
 - C API: `swift_typst_package_unpack`; session updates `setPackage`,
   `removePackage` and `setPackageIndex`.
 
+- `SwiftTypstUniverse`, a second, experimental library product that provides
+  Typst Universe packages to sessions. `TypstUniverse.resolve(_:)` compiles,
+  provides every missing package (also packages imported by packages) and
+  compiles again. Packages are cached in the Typst CLI's layout, downloads are
+  limited to 32 MiB and checked by `TypstPackageArchive`, and
+  `TypstPackageLock` records each archive's SHA-256 so a changed archive is
+  rejected later. Policies: `.online`, `.cacheOnly`,
+  `.preferCache(maximumIndexAge:)`. The package index is cached with its
+  `ETag` and feeds `setPackageIndex(_:)`. Downloads use `URLSession`
+  (`FoundationNetworking` on Linux); on WASI the caller passes a transport.
+- Weekly workflow `universe-live.yml` resolves real packages from
+  packages.typst.org; ordinary test runs never use the network.
+
 ### Dependencies
 
 - The bridge now names `flate2`, `toml` and `ecow` directly. All three were

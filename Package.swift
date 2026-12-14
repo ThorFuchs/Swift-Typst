@@ -17,11 +17,18 @@ let bridge = portableBridge
 let package = Package(
     name: "Swift-Typst",
     platforms: [.macOS(.v14), .iOS(.v17)],
-    products: [.library(name: "SwiftTypst", targets: ["SwiftTypst"])],
+    products: [
+        .library(name: "SwiftTypst", targets: ["SwiftTypst"]),
+        // Experimental in 1.4.0: fetches Typst Universe packages. Kept apart
+        // so the core library stays free of network access.
+        .library(name: "SwiftTypstUniverse", targets: ["SwiftTypstUniverse"]),
+    ],
     targets: [
         bridge,
         .target(name: "SwiftTypst", dependencies: ["CTypstBridge"]),
+        .target(name: "SwiftTypstUniverse", dependencies: ["SwiftTypst"]),
         .testTarget(name: "SwiftTypstTests", dependencies: ["SwiftTypst"]),
+        .testTarget(name: "SwiftTypstUniverseTests", dependencies: ["SwiftTypstUniverse"]),
     ],
     swiftLanguageModes: [.v6]
 )

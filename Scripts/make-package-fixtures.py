@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Usage: python3 Scripts/make-package-fixtures.py > Tests/SwiftTypstTests/PackageFixtures.swift
+#        (copy the same file to Tests/SwiftTypstUniverseTests/PackageFixtures.swift)
 """Prints the package archives used by PackageTests as base64 Swift constants.
 
 The archives are embedded so the tests also run where test resources are

@@ -29,4 +29,22 @@ test -s "$output/data/documentation/swifttypst.json"
 for route in swifttypst swifttypst/gettingstarted swifttypst/projectsandresources swifttypst/repeatedcompilation swifttypst/diagnosticsandsafety swifttypst/packages swifttypst/typstcompiler; do
   test -s "$output/documentation/$route/index.html"
 done
+# Check the experimental SwiftTypstUniverse reference too. It is not published
+# yet; the build fails on broken links or missing documentation.
+mkdir -p "$work/universe-graphs"
+rm -f "$work/universe-graphs"/*.json
+xcrun swiftc -emit-module -module-name SwiftTypstUniverse -swift-version 6 \
+  -target "$arch-apple-macosx14.0" \
+  -I "$work/modules" -I "$root/Sources/CTypstBridge/include" \
+  -module-cache-path "$work/cache" \
+  -emit-symbol-graph -emit-symbol-graph-dir "$work/universe-graphs" \
+  -emit-module-path "$work/modules/SwiftTypstUniverse.swiftmodule" \
+  "$root"/Sources/SwiftTypstUniverse/*.swift
+rm -rf "$work/universe-site"
+xcrun docc convert "$root/Sources/SwiftTypstUniverse/SwiftTypstUniverse.docc" \
+  --additional-symbol-graph-dir "$work/universe-graphs" \
+  --fallback-display-name SwiftTypstUniverse \
+  --fallback-bundle-identifier com.thorfuchs.SwiftTypstUniverse \
+  --output-dir "$work/universe-site" \
+  --warnings-as-errors
 printf 'DocC site built at %s\n' "$output"
