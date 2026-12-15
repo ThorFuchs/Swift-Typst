@@ -1,6 +1,10 @@
 name: Build and test
+# Pull requests run through pull_request. Pushes to other branches and tags
+# would only repeat that run, including every hosted macOS job, and their
+# cancelled runs used to leave `combine` red on main.
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -15,18 +19,16 @@ concurrency:
   cancel-in-progress: true
 env:
   CARGO_BUILD_JOBS: 2
+# Hosted macOS runners are scarce, so the platform-independent Rust and Swift
+# tests, the stress runs and the license check run on Linux only. The macOS
+# jobs build the Apple slices; apple_asset then tests the merged Apple asset
+# once on macOS and the iOS Simulator.
 jobs:
   native:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - runner: xcode-27
-            target: aarch64-apple-darwin
-            triple: arm64-apple-macosx
-          - runner: macos-26-intel
-            target: x86_64-apple-darwin
-            triple: x86_64-apple-macosx
           - runner: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
             triple: x86_64-unknown-linux-gnu
@@ -68,7 +70,7 @@ jobs:
       - name: Record bridge and release consumer sizes
         run: sh Scripts/report-sizes.sh '${{ matrix.triple }}'
       - name: Exercise repeated, concurrent and distinct-revision compiles
-        if: matrix.triple == 'arm64-apple-macosx' || matrix.triple == 'x86_64-unknown-linux-gnu'
+        if: matrix.triple == 'x86_64-unknown-linux-gnu'
         run: |
           swift run --package-path Tests/Stress -c release Stress
           swift run --package-path Tests/Stress -c release Stress benchmark
@@ -80,6 +82,42 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: bridge-${{ matrix.triple }}
+          path: .build/CTypstBridge.zip
+          if-no-files-found: error
+  macos:
+    # Builds both macOS slices on Apple silicon. x86_64 is cross-compiled, so no
+    # Intel runner is needed; apple_asset runs it under Rosetta.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Select the locally built bridge
+        run: python3 Scripts/configure-binary-target.py --local
+      - uses: tryswift/setup-swift@ce5fe39afee72fd792fabab6db8ec3005962daf7 # v1
+        with:
+          swift-version: '6.4.2'
+      - name: Install pinned Rust toolchain
+        run: |
+          swift --version | grep -E 'Swift version 6\.4\.2'
+          rustup toolchain install 1.94.1 --profile minimal
+          rustup default 1.94.1
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          rustc --version
+      - name: Build arm64 and x86_64 bridges
+        run: |
+          sh Scripts/build-artifact.sh aarch64-apple-darwin
+          sh Scripts/build-artifact.sh x86_64-apple-darwin
+      - name: Build the API and record release consumer sizes
+        run: |
+          swift build
+          sh Scripts/report-sizes.sh arm64-apple-macosx
+          swift build --package-path Tests/Consumer -c release --arch x86_64
+          sh Scripts/report-sizes.sh x86_64-apple-macosx "$(swift build --package-path Tests/Consumer -c release --arch x86_64 --show-bin-path)/Consumer"
+      - name: Package both variants
+        run: python3 Scripts/package-artifact.py .build/CTypstBridge.zip --require arm64-apple-macosx --require x86_64-apple-macosx
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: bridge-apple-macosx
           path: .build/CTypstBridge.zip
           if-no-files-found: error
   ios:
@@ -107,20 +145,12 @@ jobs:
           rustup target add aarch64-apple-ios-sim aarch64-apple-ios
       - name: Build simulator bridge
         run: sh Scripts/build-artifact.sh aarch64-apple-ios-sim
-      - name: Run simulator tests
-        run: |
-          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in d.items() if k.endswith("iOS-27-2") for x in v if x["isAvailable"] and "iPhone" in x["name"]))')
-          env -u TOOLCHAINS xcodebuild -project Tests/iOS/TypstProductionConsumer.xcodeproj -scheme TypstProductionConsumer -destination "platform=iOS Simulator,id=$device" CODE_SIGNING_ALLOWED=NO test
-      - name: Build device bridge and unsigned Release app
-        run: |
-          sh Scripts/build-artifact.sh aarch64-apple-ios
-          env -u TOOLCHAINS xcodebuild -project Tests/iOS/TypstProductionConsumer.xcodeproj -scheme TypstProductionConsumer -configuration Release -destination 'generic/platform=iOS' -derivedDataPath .build/ios-derived CODE_SIGNING_ALLOWED=NO build
-          sh Scripts/report-sizes.sh arm64-apple-ios .build/ios-derived/Build/Products/Release-iphoneos/TypstProductionConsumer.app/TypstProductionConsumer
-      - name: Verify license evidence and package variants
-        run: |
-          cargo metadata --manifest-path Rust/Cargo.toml --locked --format-version 1 > "$RUNNER_TEMP/cargo-metadata.json"
-          python3 Scripts/collect-license-evidence.py --check < "$RUNNER_TEMP/cargo-metadata.json"
-          python3 Scripts/package-artifact.py .build/CTypstBridge.zip --require arm64-apple-ios --require arm64-apple-ios-simulator
+      # apple_asset runs the simulator tests and the Release device build
+      # against the merged Apple asset, so this job only builds the bridges.
+      - name: Build device bridge
+        run: sh Scripts/build-artifact.sh aarch64-apple-ios
+      - name: Package variants
+        run: python3 Scripts/package-artifact.py .build/CTypstBridge.zip --require arm64-apple-ios --require arm64-apple-ios-simulator
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: bridge-ios-arm64
@@ -220,7 +250,7 @@ jobs:
           path: .build/CTypstBridge.zip
           if-no-files-found: error
   combine:
-    needs: [native, ios, wasi, static_linux]
+    needs: [native, macos, ios, wasi, static_linux]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -276,6 +306,14 @@ jobs:
           env -u TOOLCHAINS xcrun swift test
           env -u TOOLCHAINS xcrun swift run --package-path Tests/Consumer -c release Consumer
           env -u TOOLCHAINS xcrun swift run --package-path Tests/Stress -c release Stress
+      - name: Test the x86_64 slice under Rosetta
+        run: |
+          arch -x86_64 /usr/bin/true 2>/dev/null || sudo softwareupdate --install-rosetta --agree-to-license
+          test "$(arch -x86_64 /usr/bin/uname -m)" = x86_64
+          # Processes started under Rosetta prefer x86_64, so the universal
+          # Xcode toolchain builds and runs the tests and consumer as x86_64.
+          arch -x86_64 env -u TOOLCHAINS xcrun swift test --scratch-path "$RUNNER_TEMP/x86_64"
+          arch -x86_64 env -u TOOLCHAINS xcrun swift run --package-path Tests/Consumer --scratch-path "$RUNNER_TEMP/x86_64-consumer" -c release Consumer
       - name: Test iOS simulator and build Release device app against the asset
         run: |
           device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in d.items() if k.endswith("iOS-27-2") for x in v if x["isAvailable"] and "iPhone" in x["name"]))')
