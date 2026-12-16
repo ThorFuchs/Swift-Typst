@@ -15,6 +15,24 @@ prebuilt bridge is published under a matching `bridge-v…` release tag.
   their detail text, then the bibliography keys, from `typst-ide`'s
   `analyze_labels`. Needs a bridge with the `labels` and `svg` queries
   (the next `bridge-v…` release).
+- `TypstPackageArchive.Unpacked.template` and `TypstPackageArchive.Template`:
+  the `[template]` section of a template package's `typst.toml`, and
+  `Manifest.keywords`, `categories` and `disciplines`. Bridge: the unpack
+  reply also carries `template`; the C API is unchanged. With an older
+  bridge `template` is `nil`.
+- SwiftTypstUniverse: `TypstUniversePackageInfo` carries authors, keywords,
+  categories, disciplines, repository, homepage, compiler, `template` and
+  `updated` from the index, plus `matches(_:)` for search.
+  `TypstUniverse.latestPackages(refresh:)`, `templates(refresh:)`,
+  `versions(of:)` and `thumbnailURL(for:small:)` for package browsers.
+- `TypstUniverse.project(fromTemplate:)` and `TypstTemplateProject`: the
+  files of a new project made from a template, as `typst init` makes them.
+  The template section is kept in the cache record, so this works offline.
+- `TypstUniverse.copy(_:into:)` embeds a package in a folder with the CLI
+  layout; `resolve(_:vendored:maximumRounds:progress:)` searches such folders
+  first. `TypstPackageCache.package(_:limits:)`, `downloadedPackages()` and
+  `packages(in:)` read and list packages.
+- `TypstUniverseError.notATemplate(_:)`.
 
 ## 1.5.0 (bridge `bridge-v1.5.0`)
 

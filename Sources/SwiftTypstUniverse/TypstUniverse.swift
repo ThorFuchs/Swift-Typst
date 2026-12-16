@@ -30,12 +30,49 @@ public struct TypstUniversePackageInfo: Sendable, Hashable {
     public let description: String?
     /// The SPDX license expression.
     public let license: String?
+    /// The authors as written in the manifest.
+    public var authors: [String] = []
+    /// Search keywords.
+    public var keywords: [String] = []
+    /// Typst Universe categories, such as `visualization` or `thesis`.
+    public var categories: [String] = []
+    /// Disciplines, such as `physics`.
+    public var disciplines: [String] = []
+    /// The source repository URL.
+    public var repository: String?
+    /// The homepage URL.
+    public var homepage: String?
+    /// The minimum Typst version, if any.
+    public var compiler: String?
+    /// The `[template]` section, for template packages.
+    public var template: TypstPackageArchive.Template?
+    /// When this version was published, if the index says.
+    public var updated: Date?
+
+    /// Creates an entry.
+    public init(spec: TypstPackageSpec, description: String? = nil, license: String? = nil) {
+        self.spec = spec
+        self.description = description
+        self.license = license
+    }
+
+    /// Whether the package is a template.
+    public var isTemplate: Bool { template != nil }
 
     /// The entry as offered by import completions.
     public var indexEntry: TypstPackageIndexEntry { .init(spec: spec, description: description) }
+
+    /// Whether every word of a search appears in the name, description,
+    /// keywords, categories, disciplines or authors, ignoring case and accents.
+    public func matches(_ search: String) -> Bool {
+        let words = search.split(whereSeparator: \.isWhitespace)
+        guard !words.isEmpty else { return true }
+        let haystack = ([spec.name, description ?? ""] + keywords + categories + disciplines + authors).joined(separator: " ")
+        return words.allSatisfy { haystack.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+    }
 }
 
-/// Progress reported by ``TypstUniverse/resolve(_:maximumRounds:progress:)``.
+/// Progress reported by ``TypstUniverse/resolve(_:vendored:maximumRounds:progress:)``.
 public enum TypstUniverseEvent: Sendable, Equatable {
     /// The compile in this round reported these missing packages.
     case missing([TypstPackageSpec])
@@ -47,7 +84,7 @@ public enum TypstUniverseEvent: Sendable, Equatable {
     case failed(TypstPackageSpec, TypstUniverseError)
 }
 
-/// The outcome of ``TypstUniverse/resolve(_:maximumRounds:progress:)``.
+/// The outcome of ``TypstUniverse/resolve(_:vendored:maximumRounds:progress:)``.
 public struct TypstResolution: Sendable, Equatable {
     /// Packages downloaded and added to the session.
     public var downloaded: [TypstPackageSpec] = []
@@ -149,8 +186,18 @@ public actor TypstUniverse {
     /// Compile errors other than missing packages are left to the caller's
     /// next compile. Cancelling the task stops between downloads and
     /// throws `CancellationError`; nothing partial is stored.
+    ///
+    /// - Parameters:
+    ///   - session: The session to compile and provide packages to.
+    ///   - vendored: Folders with the `<namespace>/<name>/<version>/` layout,
+    ///     such as a project's embedded packages (see
+    ///     ``copy(_:into:)``). They are searched first, in order; their
+    ///     packages are not checked against or added to the ``lock``.
+    ///   - maximumRounds: The most compiles to run.
+    ///   - progress: Called for every event.
     public func resolve(
         _ session: TypstSession,
+        vendored: [URL] = [],
         maximumRounds: Int = 16,
         progress: (@Sendable (TypstUniverseEvent) -> Void)? = nil
     ) async throws -> TypstResolution {
@@ -170,6 +217,12 @@ public actor TypstUniverse {
             for spec in open {
                 try Task.checkCancellation()
                 do {
+                    if let package = try Self.vendoredPackage(spec, in: vendored, limits: limits) {
+                        try session.setPackage(package)
+                        resolution.fromCache.append(spec)
+                        progress?(.loaded(spec, fromCache: true))
+                        continue
+                    }
                     let (package, fromCache) = try await provide(spec, progress: progress)
                     try session.setPackage(package)
                     if fromCache { resolution.fromCache.append(spec) } else { resolution.downloaded.append(spec) }
@@ -195,7 +248,7 @@ public actor TypstUniverse {
         try await provide(spec, progress: nil).0
     }
 
-    private func provide(_ spec: TypstPackageSpec, progress: (@Sendable (TypstUniverseEvent) -> Void)?) async throws -> (TypstPackage, Bool) {
+    func provide(_ spec: TypstPackageSpec, progress: (@Sendable (TypstUniverseEvent) -> Void)?) async throws -> (TypstPackage, Bool) {
         if let running = inFlight[spec] { return try await running.value }
         let task = Task { try await self.obtain(spec, progress: progress) }
         inFlight[spec] = task
@@ -206,10 +259,7 @@ public actor TypstUniverse {
     }
 
     private func obtain(_ spec: TypstPackageSpec, progress: (@Sendable (TypstUniverseEvent) -> Void)?) async throws -> (TypstPackage, Bool) {
-        if let entry = try cache.read(spec, limits: limits) {
-            if let expected = lock.digests[spec], let actual = entry.sha256, expected != actual {
-                throw TypstUniverseError.checksumMismatch(spec, expected: expected, actual: actual)
-            }
+        if let entry = try cachedEntry(spec) {
             // A package without a record (placed by another tool) can't be
             // checked against the lock; it is used as is.
             if let actual = entry.sha256, lock.digests[spec] == nil { lock.digests[spec] = actual }
@@ -248,6 +298,15 @@ public actor TypstUniverse {
         try cache.store(unpacked, as: spec)
         lock.digests[spec] = unpacked.sha256
         return (unpacked.package, false)
+    }
+
+    /// Reads a cached package and checks it against the lock.
+    func cachedEntry(_ spec: TypstPackageSpec) throws -> TypstPackageCache.Entry? {
+        guard let entry = try cache.read(spec, limits: limits) else { return nil }
+        if let expected = lock.digests[spec], let actual = entry.sha256, expected != actual {
+            throw TypstUniverseError.checksumMismatch(spec, expected: expected, actual: actual)
+        }
+        return entry
     }
 
     private func fetch(_ url: URL, ifNoneMatch: String?, spec: TypstPackageSpec?) async throws -> TypstHTTPResponse {
@@ -319,11 +378,78 @@ public actor TypstUniverse {
         try await index(refresh: refresh).map(\.indexEntry)
     }
 
+    /// The newest version of every package in the index, sorted by name.
+    public func latestPackages(refresh: Bool = false) async throws -> [TypstUniversePackageInfo] {
+        Self.latest(of: try await index(refresh: refresh))
+    }
+
+    /// The newest version of every template package, sorted by name.
+    public func templates(refresh: Bool = false) async throws -> [TypstUniversePackageInfo] {
+        try await latestPackages(refresh: refresh).filter(\.isTemplate)
+    }
+
+    /// Every version of a package in the index, newest first.
+    public func versions(of name: String) async throws -> [TypstUniversePackageInfo] {
+        try await index().filter { $0.spec.name == name }.sorted { $0.spec.version > $1.spec.version }
+    }
+
+    static func latest(of entries: [TypstUniversePackageInfo]) -> [TypstUniversePackageInfo] {
+        var newest: [String: TypstUniversePackageInfo] = [:]
+        for entry in entries where newest[entry.spec.name].map({ $0.spec.version < entry.spec.version }) ?? true {
+            newest[entry.spec.name] = entry
+        }
+        return newest.values.sorted { $0.spec.name < $1.spec.name }
+    }
+
+    /// Where Typst Universe serves a template's preview image, as WebP.
+    ///
+    /// This is the address typst.app uses; Typst publishes no stability
+    /// promise for it, so treat a failed request as "no thumbnail".
+    /// - Parameters:
+    ///   - spec: The template package.
+    ///   - small: The miniature instead of the full-size image.
+    public nonisolated func thumbnailURL(for spec: TypstPackageSpec, small: Bool = true) -> URL {
+        registry.appendingPathComponent(spec.namespace).appendingPathComponent("thumbnails")
+            .appendingPathComponent("\(spec.name)-\(spec.version)\(small ? "-small" : "").webp")
+    }
+
     private struct RawEntry: Decodable {
         let name: String
         let version: String
         let description: String?
         let license: String?
+        let authors: [String]?
+        let keywords: [String]?
+        let categories: [String]?
+        let disciplines: [String]?
+        let repository: String?
+        let homepage: String?
+        let compiler: String?
+        let template: TypstPackageArchive.Template?
+        let updatedAt: Double?
+
+        private enum CodingKeys: String, CodingKey {
+            case name, version, description, license, authors, keywords, categories, disciplines, repository, homepage, compiler, template, updatedAt
+        }
+
+        // Only name and version are required; an optional field of an
+        // unexpected shape is dropped instead of the whole entry.
+        init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            name = try c.decode(String.self, forKey: .name)
+            version = try c.decode(String.self, forKey: .version)
+            description = try? c.decodeIfPresent(String.self, forKey: .description)
+            license = try? c.decodeIfPresent(String.self, forKey: .license)
+            authors = try? c.decodeIfPresent([String].self, forKey: .authors)
+            keywords = try? c.decodeIfPresent([String].self, forKey: .keywords)
+            categories = try? c.decodeIfPresent([String].self, forKey: .categories)
+            disciplines = try? c.decodeIfPresent([String].self, forKey: .disciplines)
+            repository = try? c.decodeIfPresent(String.self, forKey: .repository)
+            homepage = try? c.decodeIfPresent(String.self, forKey: .homepage)
+            compiler = try? c.decodeIfPresent(String.self, forKey: .compiler)
+            template = try? c.decodeIfPresent(TypstPackageArchive.Template.self, forKey: .template)
+            updatedAt = try? c.decodeIfPresent(Double.self, forKey: .updatedAt)
+        }
     }
 
     private struct Lenient: Decodable {
@@ -338,7 +464,17 @@ public actor TypstUniverse {
                   let version = try? TypstPackageVersion(entry.version),
                   let spec = try? TypstPackageSpec(namespace: namespace, name: entry.name, version: version)
             else { return nil }
-            return TypstUniversePackageInfo(spec: spec, description: entry.description, license: entry.license)
+            var info = TypstUniversePackageInfo(spec: spec, description: entry.description, license: entry.license)
+            info.authors = entry.authors ?? []
+            info.keywords = entry.keywords ?? []
+            info.categories = entry.categories ?? []
+            info.disciplines = entry.disciplines ?? []
+            info.repository = entry.repository
+            info.homepage = entry.homepage
+            info.compiler = entry.compiler
+            info.template = entry.template
+            info.updated = entry.updatedAt.flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0) : nil }
+            return info
         }
     }
 }

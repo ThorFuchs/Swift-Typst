@@ -80,8 +80,16 @@ public enum TypstPackageArchive {
         public let repository: String?
         /// The homepage URL.
         public let homepage: String?
+        /// Search keywords.
+        public let keywords: [String]
+        /// Typst Universe categories, such as `visualization` or `thesis`.
+        public let categories: [String]
+        /// Disciplines the package is meant for, such as `physics`.
+        public let disciplines: [String]
 
-        private enum CodingKeys: String, CodingKey { case name, version, entrypoint, authors, license, description, compiler, repository, homepage }
+        private enum CodingKeys: String, CodingKey {
+            case name, version, entrypoint, authors, license, description, compiler, repository, homepage, keywords, categories, disciplines
+        }
 
         /// Decodes the manifest section from the bridge's JSON.
         public init(from decoder: any Decoder) throws {
@@ -95,6 +103,30 @@ public enum TypstPackageArchive {
             compiler = try container.decodeIfPresent(String.self, forKey: .compiler)
             repository = try container.decodeIfPresent(String.self, forKey: .repository)
             homepage = try container.decodeIfPresent(String.self, forKey: .homepage)
+            keywords = try container.decodeIfPresent([String].self, forKey: .keywords) ?? []
+            categories = try container.decodeIfPresent([String].self, forKey: .categories) ?? []
+            disciplines = try container.decodeIfPresent([String].self, forKey: .disciplines) ?? []
+        }
+    }
+
+    /// The `[template]` section of a template package's `typst.toml`.
+    ///
+    /// A new project made from the template gets the files below ``path``
+    /// and opens ``entrypoint``, as `typst init` does.
+    public struct Template: Sendable, Hashable, Codable {
+        /// The folder inside the package whose files make up a new project.
+        public let path: String
+        /// The main file of a new project, relative to ``path``.
+        public let entrypoint: String
+        /// The preview image, relative to the package root. Typst Universe
+        /// leaves it out of the archive and serves it separately.
+        public let thumbnail: String?
+
+        /// Creates a template section.
+        public init(path: String, entrypoint: String, thumbnail: String? = nil) {
+            self.path = path
+            self.entrypoint = entrypoint
+            self.thumbnail = thumbnail
         }
     }
 
@@ -106,6 +138,8 @@ public enum TypstPackageArchive {
         public let manifest: Manifest
         /// The lowercase hex SHA-256 of the archive bytes as given.
         public let sha256: String
+        /// The `[template]` section, for template packages.
+        public var template: Template? = nil
     }
 
     /// Unpacks and checks an archive.
@@ -143,7 +177,7 @@ public enum TypstPackageArchive {
             // Bytes stay exact; the engine reads valid UTF-8 files as sources.
             files[range.path] = .bytes(bytes)
         }
-        return Unpacked(package: TypstPackage(spec: spec, files: files), manifest: package, sha256: sha256)
+        return Unpacked(package: TypstPackage(spec: spec, files: files), manifest: package, sha256: sha256, template: reply.template)
     }
 }
 
@@ -159,5 +193,6 @@ private struct UnpackReply: Decodable {
     let message: String?
     let sha256: String?
     let package: TypstPackageArchive.Manifest?
+    let template: TypstPackageArchive.Template?
     let files: [Range]?
 }

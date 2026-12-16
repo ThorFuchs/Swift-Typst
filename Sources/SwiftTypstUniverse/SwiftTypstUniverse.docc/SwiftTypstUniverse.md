@@ -23,7 +23,7 @@ save(try await universe.lock.jsonData())
 let result = try session.compile()
 ```
 
-``TypstUniverse/resolve(_:maximumRounds:progress:)`` compiles the session
+``TypstUniverse/resolve(_:vendored:maximumRounds:progress:)`` compiles the session
 (layout only), provides every missing package and compiles again, so packages
 that packages import are found too.
 
@@ -38,6 +38,35 @@ not cached then end up in ``TypstResolution/unresolved`` as
 storage runs low, so apps that must work offline should keep the packages of
 a document with the document as well. `@local` packages are read from
 ``TypstPackageCache/localDirectory`` and never downloaded.
+
+### Templates and the package browser
+
+The index carries what a package browser needs: authors, keywords,
+categories, disciplines, the compiler bound, the publication date and, for
+template packages, the `[template]` section.
+``TypstUniverse/latestPackages(refresh:)`` lists the newest version of every
+package, ``TypstUniverse/templates(refresh:)`` only the templates, and
+``TypstUniversePackageInfo/matches(_:)`` filters by search words.
+``TypstUniverse/thumbnailURL(for:small:)`` is where Universe serves a
+template's preview image.
+
+``TypstUniverse/project(fromTemplate:)`` makes the files of a new project
+from a template, as `typst init` does; ``TypstTemplateProject/write(to:)``
+writes them without overwriting anything.
+
+```swift
+let templates = try await universe.templates()
+let project = try await universe.project(fromTemplate: templates[0].spec)
+try project.write(to: newFolder)   // then open newFolder/project.main
+```
+
+### Embedding packages
+
+``TypstUniverse/copy(_:into:)`` copies a package into a folder with the CLI
+layout, for example a project's own `typst-packages` folder. Pass such folders
+as `vendored` to ``TypstUniverse/resolve(_:vendored:maximumRounds:progress:)``
+and the project compiles without the cache or the network, also where the
+cache was cleared. `typst compile --package-path` reads the same layout.
 
 ### Integrity
 
@@ -64,6 +93,10 @@ file timestamp or disk space APIs.
 - ``TypstUniverseEvent``
 - ``TypstUniversePolicy``
 - ``TypstUniverseError``
+
+### Templates
+
+- ``TypstTemplateProject``
 
 ### Storage and integrity
 

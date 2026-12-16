@@ -39,6 +39,10 @@ private func session(_ text: String) throws -> TypstSession {
     #expect(unpacked.manifest.license == "MIT")
     #expect(unpacked.manifest.authors == ["Fixture"])
     #expect(unpacked.sha256.count == 64 && unpacked.sha256 == unpacked.sha256.lowercased())
+    #expect(unpacked.template == nil && unpacked.manifest.categories.isEmpty)
+    let thesis = try TypstPackageArchive.unpack(PackageFixtures.thesis, expecting: TypstPackageSpec("@preview/thesis:1.0.0"))
+    #expect(thesis.template == .init(path: "template", entrypoint: "main.typ", thumbnail: "thumbnail.png"))
+    #expect(thesis.manifest.categories == ["thesis"] && thesis.manifest.keywords == ["university"])
 
     func reason(_ data: Data, _ spec: TypstPackageSpec, limits: TypstPackageArchive.Limits = .default) -> TypstPackageArchive.Error.Reason? {
         let error = #expect(throws: TypstPackageArchive.Error.self) { try TypstPackageArchive.unpack(data, expecting: spec, limits: limits) }
