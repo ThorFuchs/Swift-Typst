@@ -150,3 +150,21 @@ inheritance. It is recorded as the accepted `lockfile_extensions` entry in
   `CTypstBridge-portable.zip`
   `43cdf9fc175af49956e3e0fa9a2f849afaa0595d78ea73991aa0a9863d3e65fe`; see
   [RELEASE-1.5.0.md](RELEASE-1.5.0.md).
+
+## Proposed extension to the 1.6.0 lockfile (16 December 2026)
+
+Proposed, not yet decided: the release owner is asked to extend the same
+decision, with the same reasoning and safeguards, to the lockfile of the SVG
+export planned for 1.6.0, which makes the bridge depend directly on
+`typst-svg`. Until the owner accepts it, the entry in
+`RELEASE-RISK-DECISION.json` stays `"proposed"`; accepting means setting it
+to `"accepted"` with the decision date and replacing "Proposed" here.
+
+- New Cargo.lock SHA-256:
+  `6b0ffaa81801afe2ffbdc70fa2284fb07edc42f843ce736027165a03ed007ef4`.
+- No package or version is added or changed. The only difference to the
+  1.4.0 lockfile is one dependency edge of `swift-typst-bridge` on
+  `typst-svg` 0.15.1, which was already in the lockfile through
+  `typst-html`. `Notices/Rust/inventory.json` lists the same 299 packages
+  and only records the new lockfile hash.
+- krilla 0.8.2, its crate archive and the upstream krilla NOTICE are unchanged.
