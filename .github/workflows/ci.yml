@@ -310,10 +310,14 @@ jobs:
         run: |
           arch -x86_64 /usr/bin/true 2>/dev/null || sudo softwareupdate --install-rosetta --agree-to-license
           test "$(arch -x86_64 /usr/bin/uname -m)" = x86_64
-          # Processes started under Rosetta prefer x86_64, so the universal
-          # Xcode toolchain builds and runs the tests and consumer as x86_64.
-          arch -x86_64 env -u TOOLCHAINS xcrun swift test --scratch-path "$RUNNER_TEMP/x86_64"
-          arch -x86_64 env -u TOOLCHAINS xcrun swift run --package-path Tests/Consumer --scratch-path "$RUNNER_TEMP/x86_64-consumer" -c release Consumer
+          # Xcode 27's test runners are arm64e only and can't load x86_64
+          # test bundles, so the tests are built (and linked against the
+          # asset's x86_64 slice) but not run; the consumer runs as x86_64.
+          arch -x86_64 env -u TOOLCHAINS xcrun swift build --build-tests --arch x86_64 --scratch-path "$RUNNER_TEMP/x86_64"
+          arch -x86_64 env -u TOOLCHAINS xcrun swift build --package-path Tests/Consumer --scratch-path "$RUNNER_TEMP/x86_64-consumer" -c release --arch x86_64
+          consumer="$(arch -x86_64 env -u TOOLCHAINS xcrun swift build --package-path Tests/Consumer --scratch-path "$RUNNER_TEMP/x86_64-consumer" -c release --arch x86_64 --show-bin-path)/Consumer"
+          file "$consumer" | grep -q x86_64
+          arch -x86_64 "$consumer"
       - name: Test iOS simulator and build Release device app against the asset
         run: |
           device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in d.items() if k.endswith("iOS-27-2") for x in v if x["isAvailable"] and "iPhone" in x["name"]))')
