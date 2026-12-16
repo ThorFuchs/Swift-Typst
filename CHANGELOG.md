@@ -3,6 +3,19 @@
 All notable changes to Swift-Typst. Versions refer to the Swift package; the
 prebuilt bridge is published under a matching `bridge-v…` release tag.
 
+## Unreleased
+
+### Added
+
+- SVG export from a session's last layout: `TypstSession.svg(page:renderBleed:)`,
+  `svgPages(renderBleed:)` and `mergedSVG(gap:renderBleed:)`, via `typst-svg`
+  0.15.1. The crate was already in the lockfile through `typst-html`; it is now
+  a direct dependency of the bridge, so the set of Rust packages is unchanged.
+- `TypstSession.labels()` and `TypstLabel`: the labels of the last layout with
+  their detail text, then the bibliography keys, from `typst-ide`'s
+  `analyze_labels`. Needs a bridge with the `labels` and `svg` queries
+  (the next `bridge-v…` release).
+
 ## 1.5.0 (bridge `bridge-v1.5.0`)
 
 Adds heading outlines. Existing APIs are unchanged and source-compatible.
