@@ -3,7 +3,15 @@
 All notable changes to Swift-Typst. Versions refer to the Swift package; the
 prebuilt bridge is published under a matching `bridge-v…` release tag.
 
-## Unreleased
+## 1.5.0 (bridge `bridge-v1.5.0`)
+
+Adds heading outlines. Existing APIs are unchanged and source-compatible.
+
+### Fixed
+
+- The `v1.4.0` tag already contains `TypstSession.outline(in:)`, but the
+  `bridge-v1.4.0` assets were built before it and answer the `outline` query
+  with an error. With 1.5.0 the bridge supports it.
 
 ### Added
 
@@ -14,7 +22,7 @@ prebuilt bridge is published under a matching `bridge-v…` release tag.
   errors. Headings created by code (`#heading[...]`) are not listed. Bridge:
   new session query `outline`; the C API is unchanged.
 
-## 1.4.0 (bridge `bridge-v1.4.0`)
+## 1.4.0 — 16 December 2026 (bridge `bridge-v1.4.0`)
 
 Reports and accepts packages, as the base for the separate
 `SwiftTypstUniverse` product. The core still does no network or file access.
