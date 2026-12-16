@@ -100,6 +100,8 @@ enum Query {
     SemanticTokens { path: String },
     #[serde(rename_all = "camelCase")]
     Outline { path: String },
+    /// One-click fixes for a diagnostic of the last compile.
+    Fixes(crate::fixes::FixRequest),
 }
 
 #[derive(Deserialize, Default, Clone, Copy)]
@@ -276,6 +278,7 @@ fn answer(world: &MemoryWorld, document: Option<&PagedDocument>, query: Query) -
         }
         Query::SemanticTokens { path } => json!(semantic_tokens(&world.project_source(&path)?)),
         Query::Outline { path } => json!(outline(&world.project_source(&path)?)),
+        Query::Fixes(request) => json!(crate::fixes::fixes(world, document, &request)?),
     })
 }
 
@@ -672,5 +675,127 @@ mod tests {
         let updates = json!([{ "kind": "setPackage", "spec": "@preview/demo:1.0.0", "files": meta["files"] }]);
         assert_eq!(update(&session, updates, &output.pdf)["status"], "ok");
         assert_eq!(compile(&session)["status"], "ok");
+    }
+
+    /// Compiles `text`, then asks for the fixes of the first diagnostic whose
+    /// message starts with `message`.
+    fn fixes_for(session: &Session, text: &str, message: &str) -> Vec<Json> {
+        set(session, text);
+        let output = compile(session);
+        let diagnostics = output["diagnostics"].as_array().unwrap();
+        let diagnostic = diagnostics.iter().find(|d| d["message"].as_str().unwrap().starts_with(message))
+            .unwrap_or_else(|| panic!("no `{message}` in {output}"));
+        let hints: Vec<Json> = diagnostic["hints"].as_array().unwrap().iter().map(|h| h["message"].clone()).collect();
+        query(session, json!({
+            "kind": "fixes", "path": "main.typ", "start": diagnostic["start"], "end": diagnostic["end"],
+            "message": diagnostic["message"], "hints": hints,
+        })).as_array().unwrap().clone()
+    }
+
+    fn applied(text: &str, fix: &Json) -> String {
+        let mut text = text.to_owned();
+        let mut edits = fix["edits"].as_array().unwrap().clone();
+        edits.sort_by_key(|e| std::cmp::Reverse(e["start"].as_u64().unwrap()));
+        for edit in edits {
+            let range = edit["start"].as_u64().unwrap() as usize..edit["end"].as_u64().unwrap() as usize;
+            text.replace_range(range, edit["text"].as_str().unwrap());
+        }
+        text
+    }
+
+    fn preferred(fixes: &[Json]) -> &Json {
+        let preferred: Vec<_> = fixes.iter().filter(|f| f["preferred"] == true).collect();
+        assert_eq!(preferred.len(), 1, "{fixes:?}");
+        preferred[0]
+    }
+
+    #[test]
+    fn fixes_misspelled_functions() {
+        let session = session("");
+        let text = "#bxo[Hi]";
+        let fixes = fixes_for(&session, text, "unknown variable: bxo");
+        let fix = preferred(&fixes);
+        assert_eq!(fix["title"], "Change to `box`");
+        assert_eq!(fix["kind"], "spelling");
+        assert_eq!(applied(text, fix), "#box[Hi]");
+    }
+
+    #[test]
+    fn fixes_misspelled_local_bindings_and_hyphens() {
+        let session = session("");
+        let text = "#let total = 1\n#totla";
+        let fixes = fixes_for(&session, text, "unknown variable: totla");
+        assert_eq!(applied(text, preferred(&fixes)), "#let total = 1\n#total");
+        let text = "#let a = 2\n#let b = 3\n#(a-b)";
+        let fixes = fixes_for(&session, text, "unknown variable: a-b");
+        let minus = fixes.iter().find(|f| f["kind"] == "subtraction").unwrap();
+        assert!(applied(text, minus).ends_with("#(a - b)"));
+    }
+
+    #[test]
+    fn fixes_unknown_math_identifiers() {
+        let session = session("");
+        let text = "$ abc $";
+        let fixes = fixes_for(&session, text, "unknown variable: abc");
+        let kinds: Vec<_> = fixes.iter().map(|f| f["kind"].as_str().unwrap()).collect();
+        assert!(kinds.contains(&"separateLetters") && kinds.contains(&"quoteText"), "{kinds:?}");
+        let letters = fixes.iter().find(|f| f["kind"] == "separateLetters").unwrap();
+        assert_eq!(applied(text, letters), "$ a b c $");
+        let text = "$ x + auto $";
+        let fixes = fixes_for(&session, text, "unknown variable: auto");
+        assert_eq!(applied(text, preferred(&fixes)), "$ x + #auto $");
+    }
+
+    #[test]
+    fn fixes_unknown_fonts_with_the_closest_installed_family() {
+        let session = session("");
+        let text = "#set text(font: (\"Libertinus Serf\", \"DejaVu Sans Mono\"))\nHi";
+        let fixes = fixes_for(&session, text, "unknown font family: libertinus serf");
+        assert_eq!(applied(text, preferred(&fixes)), "#set text(font: (\"Libertinus Serif\", \"DejaVu Sans Mono\"))\nHi");
+    }
+
+    #[test]
+    fn fixes_references_to_missing_labels_from_the_last_layout() {
+        let session = session("");
+        let good = "#set heading(numbering: \"1.\")\n= Intro <intro>\nSee @intro.";
+        set(&session, good);
+        assert_eq!(compile(&session)["status"], "ok");
+        let text = "#set heading(numbering: \"1.\")\n= Intro <intro>\nSee @intor.";
+        let fixes = fixes_for(&session, text, "label `<intor>` does not exist");
+        assert_eq!(applied(text, preferred(&fixes)), good);
+    }
+
+    #[test]
+    fn fixes_misspelled_named_arguments() {
+        let session = session("");
+        let text = "#rect(widht: 1cm)";
+        let fixes = fixes_for(&session, text, "unexpected argument: widht");
+        assert_eq!(applied(text, preferred(&fixes)), "#rect(width: 1cm)");
+    }
+
+    #[test]
+    fn fixes_hinted_mistakes() {
+        let session = session("");
+        let text = "#text(size: 12)[x]";
+        let fixes = fixes_for(&session, text, "expected");
+        assert_eq!(applied(text, preferred(&fixes)), "#text(size: 12pt)[x]");
+        let text = "#counter(page).get()";
+        let fixes = fixes_for(&session, text, "can only be used when context is known");
+        assert_eq!(applied(text, preferred(&fixes)), "#context counter(page).get()");
+        let text = "#if true && true [x]";
+        let fixes = fixes_for(&session, text, "`&&` is not valid in code");
+        assert_eq!(applied(text, preferred(&fixes)), "#if true and true [x]");
+        let text = "#{ let x = #1 }";
+        let fixes = fixes_for(&session, text, "the character `#` is not valid in code");
+        assert_eq!(applied(text, preferred(&fixes)), "#{ let x = 1 }");
+    }
+
+    #[test]
+    fn stale_diagnostics_yield_no_fixes() {
+        let session = session("#bxo[Hi]");
+        let stale = json!({ "kind": "fixes", "path": "main.typ", "start": 1, "end": 4, "message": "unknown variable: zzz", "hints": [] });
+        assert_eq!(query(&session, stale), json!([]));
+        let outside = json!({ "kind": "fixes", "path": "main.typ", "start": 2, "end": 99, "message": "unknown variable: bxo", "hints": [] });
+        assert_eq!(query(&session, outside), json!([]));
     }
 }
