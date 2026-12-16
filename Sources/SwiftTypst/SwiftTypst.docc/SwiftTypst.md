@@ -73,6 +73,7 @@ it reports missing packages so the caller can supply them (see <doc:Packages>).
 - ``TypstSemanticToken``
 - ``TypstHeading``
 - ``TypstFix``
+- ``TypstLabel``
 - ``TypstCursorSide``
 
 ### Configuration

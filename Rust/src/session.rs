@@ -102,6 +102,18 @@ enum Query {
     Outline { path: String },
     /// One-click fixes for a diagnostic of the last compile.
     Fixes(crate::fixes::FixRequest),
+    /// The labels of the last laid-out document, then the bibliography keys.
+    Labels,
+    /// SVG of the last laid-out document: one page (1-based), all pages
+    /// merged into one image with `gap` points between them, or every page
+    /// separately.
+    #[serde(rename_all = "camelCase")]
+    Svg {
+        #[serde(default)] page: Option<usize>,
+        #[serde(default)] merged: bool,
+        #[serde(default)] gap: f64,
+        #[serde(default)] render_bleed: bool,
+    },
 }
 
 #[derive(Deserialize, Default, Clone, Copy)]
@@ -279,7 +291,51 @@ fn answer(world: &MemoryWorld, document: Option<&PagedDocument>, query: Query) -
         Query::SemanticTokens { path } => json!(semantic_tokens(&world.project_source(&path)?)),
         Query::Outline { path } => json!(outline(&world.project_source(&path)?)),
         Query::Fixes(request) => json!(crate::fixes::fixes(world, document, &request)?),
+        Query::Labels => match document {
+            None => json!([]),
+            Some(document) => json!(document_labels(document)),
+        },
+        Query::Svg { page, merged, gap, render_bleed } => {
+            let Some(document) = document else { return Ok(Json::Null) };
+            let options = typst_svg::SvgOptions { render_bleed, pretty: false };
+            if let Some(page) = page {
+                let Some(index) = page.checked_sub(1) else { return Err("pages start at 1".into()) };
+                let Some(page) = document.pages().get(index) else {
+                    return Err(format!("page {page} is out of range; the document has {} pages", document.pages().len()));
+                };
+                json!(typst_svg::svg(page, &options))
+            } else if merged {
+                if !gap.is_finite() || gap < 0.0 { return Err("gap must be a finite, non-negative length".into()); }
+                json!(typst_svg::svg_merged(document, &options, Abs::pt(gap)))
+            } else {
+                json!(document.pages().iter().map(|page| typst_svg::svg(page, &options)).collect::<Vec<_>>())
+            }
+        }
     })
+}
+
+/// A label of a laid-out document, or a bibliography key.
+#[derive(Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct LabelInfo {
+    /// The label without angle brackets.
+    pub name: String,
+    /// What the label is attached to as plain text, such as a figure's
+    /// caption or a heading's body.
+    pub detail: Option<String>,
+    /// Whether this is a key of a bibliography rather than a label.
+    pub bibliography: bool,
+}
+
+/// The labels of a document in order, without duplicates, then the keys of
+/// its bibliographies, as typst-ide offers them for `@` references.
+pub fn document_labels(document: &PagedDocument) -> Vec<LabelInfo> {
+    let (items, split) = typst_ide::analyze_labels(document);
+    items.into_iter().enumerate().map(|(index, (label, detail))| LabelInfo {
+        name: label.resolve().to_string(),
+        detail: detail.map(|text| text.to_string()).filter(|text| !text.is_empty()),
+        bibliography: index >= split,
+    }).collect()
 }
 
 /// A markup heading (`= Title`) of a source, for outlines.
@@ -797,5 +853,39 @@ mod tests {
         assert_eq!(query(&session, stale), json!([]));
         let outside = json!({ "kind": "fixes", "path": "main.typ", "start": 2, "end": 99, "message": "unknown variable: bxo", "hints": [] });
         assert_eq!(query(&session, outside), json!([]));
+    }
+
+    #[test]
+    fn lists_labels_and_bibliography_keys_of_the_last_layout() {
+        let session = session("= Intro <intro>\n#figure([x], caption: [A *bold* cat]) <cat>\n= Again <intro>");
+        assert_eq!(query(&session, json!({ "kind": "labels" })), json!([]), "no layout yet");
+        assert_eq!(compile(&session)["status"], "ok");
+        let labels = query(&session, json!({ "kind": "labels" }));
+        assert_eq!(labels, json!([
+            { "name": "intro", "detail": "Intro", "bibliography": false },
+            { "name": "cat", "detail": "A bold cat", "bibliography": false },
+        ]));
+    }
+
+    #[test]
+    fn exports_svg_pages_from_the_last_layout() {
+        let session = session("#set page(width: 4cm, height: 3cm)\nOne#pagebreak()Two");
+        assert_eq!(query(&session, json!({ "kind": "svg" })), Json::Null, "no layout yet");
+        assert_eq!(compile(&session)["status"], "ok");
+        let pages = query(&session, json!({ "kind": "svg" }));
+        let pages = pages.as_array().unwrap();
+        assert_eq!(pages.len(), 2);
+        for page in pages {
+            let svg = page.as_str().unwrap();
+            assert!(svg.starts_with("<svg") && svg.contains("viewBox=\"0 0 113.385826772 85.039370079\""), "{svg}");
+        }
+        let second = query(&session, json!({ "kind": "svg", "page": 2 }));
+        assert_eq!(&second, &pages[1]);
+        let merged = query(&session, json!({ "kind": "svg", "merged": true, "gap": 10 }));
+        assert!(merged.as_str().unwrap().contains("viewBox=\"0 0 113.385826772 180.078740157\""), "{merged}");
+        for bad in [json!({ "kind": "svg", "page": 0 }), json!({ "kind": "svg", "page": 3 }), json!({ "kind": "svg", "merged": true, "gap": -1 })] {
+            let output = metadata(&session.query(&serde_json::to_vec(&bad).unwrap()));
+            assert_eq!(output["status"], "error", "{bad}");
+        }
     }
 }
