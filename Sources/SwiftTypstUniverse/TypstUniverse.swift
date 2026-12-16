@@ -405,7 +405,9 @@ public actor TypstUniverse {
     ///
     /// This is the address typst.app uses; Typst publishes no stability
     /// promise for it, so treat a failed request as "no thumbnail".
-    /// - Parameter small: The miniature instead of the full-size image.
+    /// - Parameters:
+    ///   - spec: The template package.
+    ///   - small: The miniature instead of the full-size image.
     public nonisolated func thumbnailURL(for spec: TypstPackageSpec, small: Bool = true) -> URL {
         registry.appendingPathComponent(spec.namespace).appendingPathComponent("thumbnails")
             .appendingPathComponent("\(spec.name)-\(spec.version)\(small ? "-small" : "").webp")
