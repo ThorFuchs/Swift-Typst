@@ -61,6 +61,18 @@ one finished doesn't replace the newer layout.
   semantic tokens, it needs only the parser, so it works before the first
   compile and while the source has errors. Headings created by code
   (`#heading[...]`, show rules) are not listed.
+- ``TypstSession/labels()`` lists the labels of the last layout with what
+  they are attached to (a figure's caption, a heading's text), followed by
+  the bibliography keys, as `@` reference completions offer them.
+
+### SVG export
+
+The last layout can also be exported as SVG, without compiling again:
+``TypstSession/svg(page:renderBleed:)`` returns one page,
+``TypstSession/svgPages(renderBleed:)`` every page as a separate image and
+``TypstSession/mergedSVG(gap:renderBleed:)`` all pages below each other in one
+image. They return `nil` (or no pages) before the first compile; compile with
+`export: false` when only SVG is needed.
 
 Completions, hovers and definitions work on the current sources even before
 the first compile. Label completions, label hovers and the jump queries need a

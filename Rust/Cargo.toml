@@ -22,6 +22,7 @@ typst-layout = "=0.15.1"
 typst-pdf = "=0.15.1"
 typst-assets = "=0.15.1"
 typst-ide = "=0.15.1"
+typst-svg = "=0.15.1"
 
 # Measured in Documentation/PRODUCTION-STATUS.md ("Release profile"). Fat LTO
 # with one codegen unit cuts the archive by about 59 % and the stripped
