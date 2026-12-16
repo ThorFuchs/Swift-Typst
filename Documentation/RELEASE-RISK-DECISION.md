@@ -142,3 +142,11 @@ inheritance. It is recorded as the accepted `lockfile_extensions` entry in
   `CTypstBridge-portable.zip`
   `5f6bd7c53e0132b08dd9aeebda79ee1df7f4fdfc04cd09af98fe0bf62fb20918`; see
   [RELEASE-1.4.0.md](RELEASE-1.4.0.md).
+
+- SwiftPM release version `1.5.0`, tags `v1.5.0` and `bridge-v1.5.0`, same
+  lockfile. Assets from CI run 49747109280 (commit `f100566f1c4e5c59a0f362853b042ab77aa10181`):
+  `CTypstBridge-apple.zip`
+  `d14fe73a0447e78790ac88f30b427003a65004e4f026f8a8be6cd27451f78e1f` and
+  `CTypstBridge-portable.zip`
+  `43cdf9fc175af49956e3e0fa9a2f849afaa0595d78ea73991aa0a9863d3e65fe`; see
+  [RELEASE-1.5.0.md](RELEASE-1.5.0.md).
