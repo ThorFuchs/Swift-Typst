@@ -150,3 +150,23 @@ inheritance. It is recorded as the accepted `lockfile_extensions` entry in
   `CTypstBridge-portable.zip`
   `43cdf9fc175af49956e3e0fa9a2f849afaa0595d78ea73991aa0a9863d3e65fe`; see
   [RELEASE-1.5.0.md](RELEASE-1.5.0.md).
+
+## Proposed extension to the 1.7.0 lockfile
+
+Not yet decided. The HTML export planned for 1.7.0
+(`TypstSession.html(pretty:)`) makes the bridge depend directly on
+`typst-html`. The release owner must set the `lockfile_extensions` entry in
+`RELEASE-RISK-DECISION.json` to `accepted`, with the date, before the bridge
+is built for release.
+
+- Cargo.lock SHA-256 on the feature branch (on top of 1.5.0):
+  `1687eddf50e66dad765302cbb618ace2e47894efd00ab0adbf5c3bd00b1dfa60`. It changes once the 1.6.0 lockfile (`typst-svg` edge) and other
+  1.7.0 changes are merged; the entry records the final hash.
+- No package or version is added or changed: one dependency edge of
+  `swift-typst-bridge` on `typst-html` 0.15.1, which `typst` already depends
+  on. `Notices/Rust/inventory.json` lists the same packages and only records
+  the new lockfile hash.
+- HTML export is experimental upstream. The bridge enables Typst's `html`
+  feature only in a separate library used for this export, so paged compiles,
+  PDF output and the IDE queries are unchanged.
+- krilla 0.8.2, its crate archive and the upstream krilla NOTICE are unchanged.

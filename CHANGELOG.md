@@ -3,6 +3,18 @@
 All notable changes to Swift-Typst. Versions refer to the Swift package; the
 prebuilt bridge is published under a matching `bridge-v…` release tag.
 
+## Unreleased
+
+### Added
+
+- HTML export: `TypstSession.html(pretty:)` and `TypstHTMLDocument`, through
+  Typst 0.15.1's experimental HTML export (`typst-html`, already in the
+  lockfile through `typst`, now a direct dependency). Equations become
+  MathML, and the `html` module is available for this export only, so paged
+  compiles are unchanged. Compile errors throw `TypstError` with the
+  diagnostics; the upstream "experimental" warning is left out. Needs the
+  next `bridge-v…` release.
+
 ## 1.5.0 (bridge `bridge-v1.5.0`)
 
 Adds heading outlines. Existing APIs are unchanged and source-compatible.

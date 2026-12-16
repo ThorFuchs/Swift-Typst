@@ -100,6 +100,9 @@ enum Query {
     SemanticTokens { path: String },
     #[serde(rename_all = "camelCase")]
     Outline { path: String },
+    /// The main file as HTML (Typst's experimental HTML export).
+    #[serde(rename_all = "camelCase")]
+    Html { #[serde(default)] pretty: bool },
 }
 
 #[derive(Deserialize, Default, Clone, Copy)]
@@ -276,7 +279,27 @@ fn answer(world: &MemoryWorld, document: Option<&PagedDocument>, query: Query) -
         }
         Query::SemanticTokens { path } => json!(semantic_tokens(&world.project_source(&path)?)),
         Query::Outline { path } => json!(outline(&world.project_source(&path)?)),
+        Query::Html { pretty } => html(world, pretty),
     })
+}
+
+/// Compiles the main file for the HTML target and encodes it. Typst's notice
+/// that HTML export is experimental is left out: callers say so themselves.
+fn html(world: &MemoryWorld, pretty: bool) -> Json {
+    let world = world.for_html().with_fresh_probe();
+    let compiled = typst::compile::<typst_html::HtmlDocument>(&world);
+    let mut diagnostics: Vec<_> = compiled.warnings.iter()
+        .filter(|item| !(item.span.is_detached() && item.message.starts_with("html export is under active development")))
+        .map(|item| crate::diagnostic(&world, item))
+        .collect();
+    let html = match compiled.output {
+        Ok(document) => match typst_html::html(&document, &typst_html::HtmlOptions { pretty }) {
+            Ok(text) => Some(text),
+            Err(errors) => { diagnostics.extend(errors.iter().map(|item| crate::diagnostic(&world, item))); None }
+        },
+        Err(errors) => { diagnostics.extend(errors.iter().map(|item| crate::diagnostic(&world, item))); None }
+    };
+    json!({ "html": html, "diagnostics": diagnostics, "missingPackages": world.missing_packages() })
 }
 
 /// A markup heading (`= Title`) of a source, for outlines.
@@ -559,6 +582,39 @@ mod tests {
         assert_eq!(&text[first.title_start..first.title_end], "Intro");
         let second = &headings[1];
         assert_eq!(&text[second.start..second.end], "== *Bold* and _emph_ \\# x");
+    }
+
+    #[test]
+    fn exports_html_with_mathml_and_diagnostics() {
+        let session = session("#set document(title: [Bericht])\n= Einleitung\nText mit *fett* und $x^2$.\n#html.elem(\"aside\")[Hinweis]");
+        let result = query(&session, json!({ "kind": "html" }));
+        let html = result["html"].as_str().unwrap();
+        assert!(html.starts_with("<!DOCTYPE html>"), "{html}");
+        assert!(html.contains("<title>Bericht</title>"), "{html}");
+        assert!(html.contains("<h2>Einleitung</h2>"), "{html}");
+        assert!(html.contains("<strong>fett</strong>"), "{html}");
+        assert!(html.contains("<math"), "MathML for equations: {html}");
+        assert!(html.contains("<aside>Hinweis</aside>"), "the html module is available: {html}");
+        assert_eq!(result["diagnostics"], json!([]), "the experimental notice is left out");
+        assert_eq!(result["missingPackages"], json!([]));
+
+        let pretty = query(&session, json!({ "kind": "html", "pretty": true }));
+        assert!(pretty["html"].as_str().unwrap().contains("\n  <head>"), "{pretty}");
+
+        set(&session, "= Fine\n#undefined");
+        let failed = query(&session, json!({ "kind": "html" }));
+        assert_eq!(failed["html"], Json::Null);
+        assert_eq!(failed["diagnostics"][0]["severity"], "error", "{failed}");
+        assert!(failed["diagnostics"][0]["message"].as_str().unwrap().contains("unknown variable"), "{failed}");
+    }
+
+    #[test]
+    fn paged_compiles_keep_the_html_module_out() {
+        let session = session("#html.elem(\"p\")[x]");
+        let output = metadata(&session.compile(&[], None));
+        assert_eq!(output["status"], "compilationFailed", "{output}");
+        let html = query(&session, json!({ "kind": "html" }));
+        assert!(html["html"].as_str().unwrap().contains("<p>x</p>"), "{html}");
     }
 
     #[test]

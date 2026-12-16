@@ -62,6 +62,16 @@ one finished doesn't replace the newer layout.
   compile and while the source has errors. Headings created by code
   (`#heading[...]`, show rules) are not listed.
 
+### HTML export
+
+``TypstSession/html(pretty:)`` compiles the current sources for Typst's HTML
+target and returns the page as a ``TypstHTMLDocument``. Typst marks HTML
+export as experimental: it is incomplete and may change with any release.
+Equations become MathML, and documents can use the `html` module
+(`#html.elem("aside")[...]`), which is enabled for this export only, so the
+paged layout and the PDF are unaffected. Errors throw ``TypstError`` with the
+diagnostics, as a compile does.
+
 Completions, hovers and definitions work on the current sources even before
 the first compile. Label completions, label hovers and the jump queries need a
 layout and use the last successful compile.

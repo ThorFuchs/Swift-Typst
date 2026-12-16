@@ -94,3 +94,25 @@ private func session(_ text: String, inputs: [String: String] = [:]) throws -> T
     try session.setSource("#let = \n= Broken\n== Still here", at: "main.typ")
     #expect(try session.outline().map(\.title) == ["Broken", "Still here"])
 }
+
+@Test func sessionExportsHTML() throws {
+    let session = try session("#set document(title: [Bericht])\n= Einleitung\nMit *fett* und $x^2$.")
+    let page = try session.html()
+    #expect(page.html.hasPrefix("<!DOCTYPE html>"))
+    #expect(page.html.contains("<title>Bericht</title>"))
+    #expect(page.html.contains("<strong>fett</strong>"))
+    #expect(page.html.contains("<math"))
+    #expect(page.warnings.isEmpty)
+    #expect(page.missingPackages.isEmpty)
+    #expect(try session.html(pretty: true).html.contains("\n  <head>"))
+
+    // The html module exists for this export only; the PDF doesn't see it.
+    try session.setSource("#html.elem(\"aside\")[Hinweis]", at: "main.typ")
+    #expect(try session.html().html.contains("<aside>Hinweis</aside>"))
+    #expect(throws: TypstError.self) { try session.compile() }
+
+    try session.setSource("#undefined", at: "main.typ")
+    let error = #expect(throws: TypstError.self) { try session.html() }
+    #expect(error?.code == .compilationFailed)
+    #expect(error?.diagnostics.first?.range == TypstSourceRange(path: "main.typ", start: 1, end: 10))
+}

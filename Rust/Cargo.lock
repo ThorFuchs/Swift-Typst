@@ -1983,6 +1983,7 @@ dependencies = [
  "toml",
  "typst",
  "typst-assets",
+ "typst-html",
  "typst-ide",
  "typst-layout",
  "typst-pdf",
