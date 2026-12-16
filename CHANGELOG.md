@@ -7,6 +7,14 @@ prebuilt bridge is published under a matching `bridge-v…` release tag.
 
 ### Added
 
+- SVG export from a session's last layout: `TypstSession.svg(page:renderBleed:)`,
+  `svgPages(renderBleed:)` and `mergedSVG(gap:renderBleed:)`, via `typst-svg`
+  0.15.1. The crate was already in the lockfile through `typst-html`; it is now
+  a direct dependency of the bridge, so the set of Rust packages is unchanged.
+- `TypstSession.labels()` and `TypstLabel`: the labels of the last layout with
+  their detail text, then the bibliography keys, from `typst-ide`'s
+  `analyze_labels`. Needs a bridge with the `labels` and `svg` queries
+  (the next `bridge-v…` release).
 - `TypstPackageArchive.Unpacked.template` and `TypstPackageArchive.Template`:
   the `[template]` section of a template package's `typst.toml`, and
   `Manifest.keywords`, `categories` and `disciplines`. Bridge: the unpack

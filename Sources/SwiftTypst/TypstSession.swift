@@ -235,6 +235,44 @@ public final class TypstSession: @unchecked Sendable {
         try query(.init(kind: "outline", path: path ?? main)) ?? []
     }
 
+    /// The labels of the last laid-out document, in order and without
+    /// duplicates, followed by the keys of its bibliographies, as `@`
+    /// reference completions offer them.
+    ///
+    /// Empty before the first compile; compile with `export: false` to
+    /// lay out without exporting.
+    public func labels() throws -> [TypstLabel] {
+        try query(.init(kind: "labels")) ?? []
+    }
+
+    // MARK: SVG export
+
+    /// One page of the last laid-out document as an SVG image, or `nil`
+    /// before the first compile.
+    /// - Parameters:
+    ///   - page: The one-based page number.
+    ///   - renderBleed: Whether the image includes the page's bleed area.
+    /// - Throws: A ``TypstError`` if the page doesn't exist.
+    public func svg(page: Int, renderBleed: Bool = false) throws -> String? {
+        try query(.init(kind: "svg", page: page, renderBleed: renderBleed))
+    }
+
+    /// Every page of the last laid-out document as a separate SVG image,
+    /// or none before the first compile.
+    /// - Parameter renderBleed: Whether the images include the pages' bleed area.
+    public func svgPages(renderBleed: Bool = false) throws -> [String] {
+        try query(.init(kind: "svg", renderBleed: renderBleed)) ?? []
+    }
+
+    /// All pages of the last laid-out document below each other in one SVG
+    /// image, or `nil` before the first compile.
+    /// - Parameters:
+    ///   - gap: Points between two pages, at least 0.
+    ///   - renderBleed: Whether the image includes the pages' bleed area.
+    public func mergedSVG(gap: Double = 0, renderBleed: Bool = false) throws -> String? {
+        try query(.init(kind: "svg", merged: true, gap: gap, renderBleed: renderBleed))
+    }
+
     private func query<T: Decodable>(_ request: QueryRequest) throws -> T? {
         let json = try TypstCompiler.encode(request)
         let handle = json.withUnsafeBytes { json in
@@ -382,6 +420,25 @@ public struct TypstHeading: Sendable, Equatable, Decodable {
     public let label: String?
 }
 
+/// A label of a laid-out document or a bibliography key, as
+/// ``TypstSession/labels()`` reports it.
+public struct TypstLabel: Sendable, Equatable, Hashable, Decodable {
+    /// The label without angle brackets, as `@name` refers to it.
+    public let name: String
+    /// What the label is attached to, as plain text: a figure's caption,
+    /// a heading's text and so on.
+    public let detail: String?
+    /// Whether this is a bibliography key rather than a label in the document.
+    public let bibliography: Bool
+
+    /// Creates a label description.
+    public init(name: String, detail: String? = nil, bibliography: Bool = false) {
+        self.name = name
+        self.detail = detail
+        self.bibliography = bibliography
+    }
+}
+
 private struct UpdateRequest: Encodable {
     let kind: String
     var path: String?
@@ -470,9 +527,16 @@ private struct QueryRequest: Encodable {
     var page: Int?
     var x: Double?
     var y: Double?
+    var merged: Bool?
+    var gap: Double?
+    var renderBleed: Bool?
 
     init(kind: String, path: String? = nil, offset: Int? = nil, explicit: Bool? = nil, side: TypstCursorSide? = nil,
-         page: Int? = nil, x: Double? = nil, y: Double? = nil) {
+         page: Int? = nil, x: Double? = nil, y: Double? = nil,
+         merged: Bool? = nil, gap: Double? = nil, renderBleed: Bool? = nil) {
+        self.merged = merged
+        self.gap = gap
+        self.renderBleed = renderBleed
         self.kind = kind
         self.path = path
         self.offset = offset

@@ -94,3 +94,28 @@ private func session(_ text: String, inputs: [String: String] = [:]) throws -> T
     try session.setSource("#let = \n= Broken\n== Still here", at: "main.typ")
     #expect(try session.outline().map(\.title) == ["Broken", "Still here"])
 }
+
+@Test func sessionListsLabelsOfTheLastLayout() throws {
+    let session = try session("= Intro <intro>\n#figure([x], caption: [A *bold* cat]) <cat>\nSee @cat.")
+    #expect(try session.labels().isEmpty)
+    _ = try session.compile(export: false)
+    #expect(try session.labels() == [
+        TypstLabel(name: "intro", detail: "Intro"),
+        TypstLabel(name: "cat", detail: "A bold cat"),
+    ])
+}
+
+@Test func sessionExportsSVG() throws {
+    let session = try session("#set page(width: 4cm, height: 3cm)\nOne#pagebreak()Two")
+    #expect(try session.svg(page: 1) == nil)
+    #expect(try session.svgPages().isEmpty)
+    _ = try session.compile(export: false)
+    let pages = try session.svgPages()
+    #expect(pages.count == 2)
+    #expect(pages.allSatisfy { $0.hasPrefix("<svg") })
+    #expect(try session.svg(page: 2) == pages[1])
+    let merged = try #require(try session.mergedSVG(gap: 10))
+    #expect(merged.contains("viewBox=\"0 0 113.385826772 180.078740157\""))
+    #expect(throws: TypstError.self) { try session.svg(page: 3) }
+    #expect(throws: TypstError.self) { try session.mergedSVG(gap: -1) }
+}
