@@ -3,6 +3,17 @@
 All notable changes to Swift-Typst. Versions refer to the Swift package; the
 prebuilt bridge is published under a matching `bridge-v…` release tag.
 
+## Unreleased
+
+### Added
+
+- `TypstSession.outline(in:)` and `TypstHeading`: the markup headings of a
+  source (`= Title`) in order, with level, plain-text title, UTF-8 ranges of
+  the heading and its text, and the label that follows it. Comes from the
+  parser alone, so it works before the first compile and in sources with
+  errors. Headings created by code (`#heading[...]`) are not listed. Bridge:
+  new session query `outline`; the C API is unchanged.
+
 ## 1.4.0 (bridge `bridge-v1.4.0`)
 
 Reports and accepts packages, as the base for the separate

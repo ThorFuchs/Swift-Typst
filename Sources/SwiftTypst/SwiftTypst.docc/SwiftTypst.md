@@ -71,6 +71,7 @@ it reports missing packages so the caller can supply them (see <doc:Packages>).
 - ``TypstJump``
 - ``TypstDocumentPosition``
 - ``TypstSemanticToken``
+- ``TypstHeading``
 - ``TypstCursorSide``
 
 ### Configuration

@@ -14,7 +14,7 @@ use typst::{
     foundations::{Repr, Value},
     introspection::PagedPosition,
     layout::{Abs, Point},
-    syntax::{LinkedNode, Side, Source, SyntaxKind, Tag, highlight},
+    syntax::{LinkedNode, Side, Source, SyntaxKind, SyntaxNode, Tag, highlight},
 };
 use typst_ide::{Completion, CompletionKind, Definition, Jump, Tooltip};
 use typst_layout::PagedDocument;
@@ -98,6 +98,8 @@ enum Query {
     JumpFromCursor { path: String, offset: usize },
     #[serde(rename_all = "camelCase")]
     SemanticTokens { path: String },
+    #[serde(rename_all = "camelCase")]
+    Outline { path: String },
 }
 
 #[derive(Deserialize, Default, Clone, Copy)]
@@ -273,7 +275,101 @@ fn answer(world: &MemoryWorld, document: Option<&PagedDocument>, query: Query) -
             }
         }
         Query::SemanticTokens { path } => json!(semantic_tokens(&world.project_source(&path)?)),
+        Query::Outline { path } => json!(outline(&world.project_source(&path)?)),
     })
+}
+
+/// A markup heading (`= Title`) of a source, for outlines.
+#[derive(Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Heading {
+    /// 1 for `=`, 2 for `==` and so on.
+    pub level: usize,
+    /// The heading's text without markup, whitespace collapsed.
+    pub title: String,
+    /// The heading, from its marker to the end of its text or its label.
+    pub start: usize,
+    pub end: usize,
+    /// The heading's text, without marker and label.
+    pub title_start: usize,
+    pub title_end: usize,
+    /// The label right after the heading (`= Intro <intro>`), without brackets.
+    pub label: Option<String>,
+}
+
+/// The markup headings of a source in order, from the parser alone, so
+/// outlines work before and without a compile. Headings created by code
+/// (`#heading[...]`, show rules) are not included.
+pub fn outline(source: &Source) -> Vec<Heading> {
+    fn walk(node: &LinkedNode, text: &str, headings: &mut Vec<Heading>) {
+        if node.kind() == SyntaxKind::Heading {
+            let range = node.range();
+            let level = node.children()
+                .find(|child| child.kind() == SyntaxKind::HeadingMarker)
+                .map_or(1, |marker| marker.leaf_text().len());
+            let body = node.children().find(|child| child.kind() == SyntaxKind::Markup);
+            let mut title = String::new();
+            if let Some(body) = &body { plain_text(body.get(), &mut title); }
+            let (title_start, title_end) = body.map_or((range.end, range.end), |body| trimmed(text, body.range()));
+            let label = following_label(node);
+            headings.push(Heading {
+                level,
+                title: title.split_whitespace().collect::<Vec<_>>().join(" "),
+                start: range.start,
+                end: label.as_ref().map_or(range.end, |(_, end)| *end),
+                title_start,
+                title_end,
+                label: label.map(|(name, _)| name),
+            });
+        }
+        for child in node.children() { walk(&child, text, headings); }
+    }
+    let mut headings = Vec::new();
+    walk(&LinkedNode::new(source.root()), source.text(), &mut headings);
+    headings
+}
+
+/// The range without leading and trailing whitespace.
+fn trimmed(text: &str, range: std::ops::Range<usize>) -> (usize, usize) {
+    let slice = &text[range.clone()];
+    let start = range.start + (slice.len() - slice.trim_start().len());
+    let end = range.end - (slice.len() - slice.trim_end().len());
+    (start, end.max(start))
+}
+
+/// A label after a heading on the same line, with the label's end offset.
+fn following_label(heading: &LinkedNode) -> Option<(String, usize)> {
+    let mut sibling = heading.next_sibling_with_trivia();
+    while let Some(node) = sibling {
+        match node.kind() {
+            SyntaxKind::Space if !node.leaf_text().contains('\n') => sibling = node.next_sibling_with_trivia(),
+            SyntaxKind::Label => {
+                let text = node.leaf_text().as_str();
+                let name = text.strip_prefix('<').and_then(|t| t.strip_suffix('>')).unwrap_or(text);
+                return Some((name.to_string(), node.range().end));
+            }
+            _ => return None,
+        }
+    }
+    None
+}
+
+/// The visible text of markup: text, spaces, escapes, shorthands, quotes and
+/// raw text; markers, code and labels are left out, but content blocks of
+/// code (`#emph[...]`) are read.
+fn plain_text(node: &SyntaxNode, out: &mut String) {
+    match node.kind() {
+        SyntaxKind::Text | SyntaxKind::Shorthand | SyntaxKind::SmartQuote | SyntaxKind::Link => out.push_str(node.leaf_text()),
+        SyntaxKind::Space | SyntaxKind::Linebreak => out.push(' '),
+        SyntaxKind::Escape => {
+            let text = node.leaf_text().as_str();
+            out.push_str(text.strip_prefix('\\').unwrap_or(text));
+        }
+        SyntaxKind::Equation => out.push_str(&node.full_text()),
+        SyntaxKind::Label | SyntaxKind::Str | SyntaxKind::RawLang | SyntaxKind::RawDelim => {}
+        SyntaxKind::Ref => out.push_str(&node.full_text()),
+        _ => for child in node.children() { plain_text(child, out); },
+    }
 }
 
 fn completion(item: &Completion) -> Json {
@@ -445,6 +541,35 @@ mod tests {
         for expected in [("=", "heading"), ("Intro", "heading"), ("<intro>", "label"), ("#let", "key"), ("1", "num"), ("// note", "comment"), ("*bold*", "strong")] {
             assert!(tokens.iter().any(|t| *t == expected), "missing {expected:?} in {tokens:?}");
         }
+    }
+
+    #[test]
+    fn outline_lists_markup_headings() {
+        let text = "= Intro <intro>\nText\n== *Bold* and _emph_ \\# x\n#[=== Nested]\n```\n= not a heading\n```\n#heading[Code]\n= $a^2$ #emph[Done]\n";
+        let headings = outline(&Source::detached(text));
+        let summary: Vec<_> = headings.iter().map(|h| (h.level, h.title.as_str(), h.label.as_deref())).collect();
+        assert_eq!(summary, [
+            (1, "Intro", Some("intro")),
+            (2, "Bold and emph # x", None),
+            (3, "Nested", None),
+            (1, "$a^2$ Done", None),
+        ]);
+        let first = &headings[0];
+        assert_eq!(&text[first.start..first.end], "= Intro <intro>");
+        assert_eq!(&text[first.title_start..first.title_end], "Intro");
+        let second = &headings[1];
+        assert_eq!(&text[second.start..second.end], "== *Bold* and _emph_ \\# x");
+    }
+
+    #[test]
+    fn outline_through_a_session_query() {
+        let session = session("= One\n== Two");
+        let result = query(&session, json!({ "kind": "outline", "path": "main.typ" }));
+        assert_eq!(result[1]["level"], 2);
+        assert_eq!(result[1]["title"], "Two");
+        assert_eq!(result[1]["titleStart"], 9);
+        assert_eq!(result[1]["titleEnd"], 12);
+        assert_eq!(result[0]["label"], Json::Null);
     }
 
     fn compile(session: &Session) -> Json {
