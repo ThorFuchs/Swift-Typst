@@ -16,12 +16,12 @@ The release branch prepares everything except the GitHub release itself. CI on
 the branch builds the two bridge assets; `Package.swift` on the branch contains
 their URLs under `bridge-v1.6.0` and their SwiftPM checksums.
 
-Prepared assets: CI run (pending, filled in once CI has built them).
+Prepared assets: CI run [49933432589](https://github.com/ThorFuchs/Swift-Typst/actions/runs/49933432589) (commit `2636cbceac4022102a565a6697ca45daf404880f`).
 
 | Asset | SHA-256 |
 | --- | --- |
-| `CTypstBridge-apple.zip` | pending |
-| `CTypstBridge-portable.zip` | pending |
+| `CTypstBridge-apple.zip` | `32017a092e94ee3506b17fb494c568305e1dc6e725921d489f2ebddfc97c8bf3` |
+| `CTypstBridge-portable.zip` | `a2142ac12dd276f0d8f9519134189e2ee36807317dbe0bfbcb79c9e48c1946f8` |
 
 Later runs rebuild the assets; their checksums can differ. Always upload the
 files whose checksums match `Package.swift`.
@@ -43,7 +43,7 @@ With the GitHub CLI on a Mac, in an up-to-date checkout of `main`:
    Merge nothing else in Swift-Typst until step 2 is done.
 2. Run
 
-       Scripts/publish-release.sh 1.6.0 <ci-run-id>
+       Scripts/publish-release.sh 1.6.0 49933432589
 
    It downloads the two assets from that CI run,
    checks them against the checksums in `Package.swift` on `main`, creates the

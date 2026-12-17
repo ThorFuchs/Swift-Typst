@@ -168,3 +168,11 @@ recorded as the accepted `lockfile_extensions` entry in
   `typst-html`. `Notices/Rust/inventory.json` lists the same 299 packages
   and only records the new lockfile hash.
 - krilla 0.8.2, its crate archive and the upstream krilla NOTICE are unchanged.
+
+- SwiftPM release version `1.6.0`, tags `v1.6.0` and `bridge-v1.6.0`. Assets
+  from CI run 49933432589 (commit `2636cbceac4022102a565a6697ca45daf404880f`):
+  `CTypstBridge-apple.zip`
+  `32017a092e94ee3506b17fb494c568305e1dc6e725921d489f2ebddfc97c8bf3` and
+  `CTypstBridge-portable.zip`
+  `a2142ac12dd276f0d8f9519134189e2ee36807317dbe0bfbcb79c9e48c1946f8`; see
+  [RELEASE-1.6.0.md](RELEASE-1.6.0.md).
