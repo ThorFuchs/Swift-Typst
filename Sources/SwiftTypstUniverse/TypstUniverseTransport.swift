@@ -92,6 +92,8 @@ public enum TypstUniverseError: Error, Sendable, Equatable, CustomStringConverti
     case unsupportedNamespace(TypstPackageSpec)
     /// The package cache could not be read or written.
     case cache(String)
+    /// The package has no `[template]` section, or its template files are missing.
+    case notATemplate(TypstPackageSpec)
 
     /// A readable summary.
     public var description: String {
@@ -106,6 +108,7 @@ public enum TypstUniverseError: Error, Sendable, Equatable, CustomStringConverti
         case .incompatibleCompiler(_, let message): message
         case .unsupportedNamespace(let spec): "Packages in @\(spec.namespace) can't be downloaded"
         case .cache(let message): "Package cache error: \(message)"
+        case .notATemplate(let spec): "Package \(spec) is not a template"
         }
     }
 }

@@ -223,6 +223,7 @@ pub fn unpack_request(request: &[u8], archive: &[u8]) -> CompileResult {
                 "status": "ok",
                 "sha256": hex(&unpacked.sha256),
                 "package": unpacked.manifest.package,
+                "template": unpacked.manifest.template,
                 "files": ranges,
             }), data)
         }
@@ -372,10 +373,32 @@ pub(crate) mod tests {
         assert_eq!(meta["package"]["name"], "demo");
         assert_eq!(meta["package"]["version"], "1.0.0");
         assert_eq!(meta["sha256"].as_str().unwrap().len(), 64);
+        assert!(meta["template"].is_null(), "no [template] section");
         let lib = &meta["files"][0];
         assert_eq!(lib["path"], "lib.typ");
         let (offset, length) = (lib["offset"].as_u64().unwrap() as usize, lib["length"].as_u64().unwrap() as usize);
         assert_eq!(&output.pdf[offset..offset + length], b"#let greet = [Hi]");
+        let output = unpack_request(br#"{"spec":"@preview/demo:2.0.0"}"#, &archive);
+        let meta: serde_json::Value = serde_json::from_slice(&output.metadata).unwrap();
+        assert_eq!(meta["status"], "error");
+        assert_eq!(meta["reason"], "manifestMismatch");
+    }
+
+    #[test]
+    fn request_reports_the_template_section() {
+        let extra = "keywords = [\"thesis\"]\ncategories = [\"thesis\"]\n[template]\npath = \"template\"\nentrypoint = \"main.typ\"\nthumbnail = \"thumb.png\"\n";
+        let archive = gzip(&[
+            entry("typst.toml", b'0', &manifest("demo", "1.0.0", extra)),
+            entry("lib.typ", b'0', b"#let x = 1"),
+            entry("template/main.typ", b'0', b"#import \"@preview/demo:1.0.0\": x"),
+        ]);
+        let output = unpack_request(br#"{"spec":"@preview/demo:1.0.0"}"#, &archive);
+        let meta: serde_json::Value = serde_json::from_slice(&output.metadata).unwrap();
+        assert_eq!(meta["status"], "ok", "{meta}");
+        assert_eq!(meta["template"]["path"], "template");
+        assert_eq!(meta["template"]["entrypoint"], "main.typ");
+        assert_eq!(meta["template"]["thumbnail"], "thumb.png");
+        assert_eq!(meta["package"]["categories"][0], "thesis");
         let output = unpack_request(br#"{"spec":"@preview/demo:2.0.0"}"#, &archive);
         let meta: serde_json::Value = serde_json::from_slice(&output.metadata).unwrap();
         assert_eq!(meta["status"], "error");

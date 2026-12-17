@@ -61,13 +61,20 @@ public struct TypstPackageCache: Sendable {
     static let recordName = ".swift-typst.json"
     static let indexFolder = ".swift-typst-index"
 
-    struct Record: Codable { var sha256: String }
+    struct Record: Codable {
+        var sha256: String
+        /// The manifest's `[template]` section, kept because the cache
+        /// can't parse `typst.toml` itself.
+        var template: TypstPackageArchive.Template?
+    }
 
     /// A package read from disk.
     struct Entry {
         var package: TypstPackage
         /// The archive digest, if this cache downloaded it.
         var sha256: String?
+        /// The template section, if this cache downloaded it.
+        var template: TypstPackageArchive.Template?
     }
 
     func folder(for spec: TypstPackageSpec, in root: URL) -> URL {
@@ -87,7 +94,7 @@ public struct TypstPackageCache: Sendable {
             var package = files.filter { $0.key != Self.recordName }.mapValues(TypstFile.bytes)
             guard package["typst.toml"] != nil else { continue }
             package.removeValue(forKey: Self.recordName)
-            return Entry(package: TypstPackage(spec: spec, files: package), sha256: record?.sha256)
+            return Entry(package: TypstPackage(spec: spec, files: package), sha256: record?.sha256, template: record?.template)
         }
         return nil
     }
@@ -137,7 +144,7 @@ public struct TypstPackageCache: Sendable {
                 try manager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try file.contents.write(to: url)
             }
-            try JSONEncoder().encode(Record(sha256: unpacked.sha256))
+            try JSONEncoder().encode(Record(sha256: unpacked.sha256, template: unpacked.template))
                 .write(to: temporary.appendingPathComponent(Self.recordName))
             if manager.fileExists(atPath: destination.path) { return }
             do {
@@ -150,6 +157,42 @@ public struct TypstPackageCache: Sendable {
         } catch {
             throw TypstUniverseError.cache("Can't store \(spec): \(error.localizedDescription)")
         }
+    }
+
+    /// Reads a package from the local folder or the download folder.
+    /// - Returns: The package, or `nil` if neither folder has it.
+    public func package(_ spec: TypstPackageSpec, limits: TypstPackageArchive.Limits = .default) throws -> TypstPackage? {
+        try read(spec, limits: limits)?.package
+    }
+
+    /// Every package in the download folder, sorted. Packages in
+    /// ``localDirectory`` are not listed.
+    public func downloadedPackages() -> [TypstPackageSpec] {
+        Self.packages(in: directory)
+    }
+
+    /// Every package in a folder with the `<namespace>/<name>/<version>/`
+    /// layout that has a `typst.toml`, sorted.
+    public static func packages(in root: URL) -> [TypstPackageSpec] {
+        let manager = FileManager.default
+        func folders(_ url: URL) -> [String] {
+            ((try? manager.contentsOfDirectory(atPath: url.path)) ?? []).filter { !$0.hasPrefix(".") }
+        }
+        var specs: [TypstPackageSpec] = []
+        for namespace in folders(root) {
+            let namespaceURL = root.appendingPathComponent(namespace, isDirectory: true)
+            for name in folders(namespaceURL) {
+                let nameURL = namespaceURL.appendingPathComponent(name, isDirectory: true)
+                for version in folders(nameURL) {
+                    guard manager.fileExists(atPath: nameURL.appendingPathComponent(version).appendingPathComponent("typst.toml").path),
+                          let parsed = try? TypstPackageVersion(version),
+                          let spec = try? TypstPackageSpec(namespace: namespace, name: name, version: parsed)
+                    else { continue }
+                    specs.append(spec)
+                }
+            }
+        }
+        return specs.sorted()
     }
 
     /// Deletes a downloaded package, for example after its digest no longer
