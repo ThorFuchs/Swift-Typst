@@ -196,6 +196,10 @@ below, not a silent inheritance. It is recorded as the accepted
   feature only in a separate library used for this export, so paged compiles,
   PDF output and the IDE queries are unchanged.
 - krilla 0.8.2, its crate archive and the upstream krilla NOTICE are unchanged.
-- Scope: SwiftPM release version `1.7.0`, tags `v1.7.0` and
-  `bridge-v1.7.0`. The asset checksums are recorded here after CI has built
-  them; see [RELEASE-1.7.0.md](RELEASE-1.7.0.md).
+- SwiftPM release version `1.7.0`, tags `v1.7.0` and `bridge-v1.7.0`. Assets
+  from CI run 50359121552 (commit `39f686104a110c96e9e59c443c58301dbf095214`):
+  `CTypstBridge-apple.zip`
+  `c2c310fcbb1ead6db08b58e470f7d7e7309e5fb11ad5f96c499e8d5f6487a90d` and
+  `CTypstBridge-portable.zip`
+  `dc36047675c7e4e2bd0a707dfdb64b71047f0e2f7a56e66892d19586aaa0faa8`; see
+  [RELEASE-1.7.0.md](RELEASE-1.7.0.md).

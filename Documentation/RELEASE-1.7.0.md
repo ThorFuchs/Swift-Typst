@@ -15,12 +15,12 @@ the branch builds the two bridge assets once the lockfile extension below is
 accepted; `Package.swift` on the branch then gets their URLs under
 `bridge-v1.7.0` and their SwiftPM checksums.
 
-Prepared assets: pending, built by CI on this branch.
+Prepared assets: CI run [50359121552](https://github.com/ThorFuchs/Swift-Typst/actions/runs/50359121552) (commit `39f686104a110c96e9e59c443c58301dbf095214`).
 
 | Asset | SHA-256 |
 | --- | --- |
-| `CTypstBridge-apple.zip` | pending |
-| `CTypstBridge-portable.zip` | pending |
+| `CTypstBridge-apple.zip` | `c2c310fcbb1ead6db08b58e470f7d7e7309e5fb11ad5f96c499e8d5f6487a90d` |
+| `CTypstBridge-portable.zip` | `dc36047675c7e4e2bd0a707dfdb64b71047f0e2f7a56e66892d19586aaa0faa8` |
 
 Later runs rebuild the assets; their checksums can differ. Always upload the
 files whose checksums match `Package.swift`.
@@ -37,8 +37,7 @@ which also records the asset checksums.
 ## Steps for the owner
 
 1. Done on 18 December 2026: the owner accepted the 1.7.0 lockfile extension.
-2. The next commit on the branch points `Package.swift` at those assets and
-   records the run id and checksums here and in the risk decision.
+2. Done: `Package.swift` points at the assets of CI run 50359121552.
 
 With the GitHub CLI on a Mac, in an up-to-date checkout of `main`:
 
@@ -46,7 +45,7 @@ With the GitHub CLI on a Mac, in an up-to-date checkout of `main`:
    Merge nothing else in Swift-Typst until step 4 is done.
 4. Run
 
-       Scripts/publish-release.sh 1.7.0 <CI run id>
+       Scripts/publish-release.sh 1.7.0 50359121552
 
    It downloads the two assets from that CI run,
    checks them against the checksums in `Package.swift` on `main`, creates the
