@@ -235,6 +235,27 @@ public final class TypstSession: @unchecked Sendable {
         try query(.init(kind: "outline", path: path ?? main)) ?? []
     }
 
+    /// One-click fixes for a diagnostic of the last compile, such as the
+    /// closest function name for a misspelled one, the closest installed font
+    /// or label, a missing unit or a missing `context`.
+    ///
+    /// The fixes are computed from the session's current sources. When the
+    /// text at the diagnostic has changed since the compile that reported it,
+    /// the result is empty rather than a fix for text that is gone. Fixes
+    /// that need the document, such as label suggestions, use the last
+    /// successfully laid-out document.
+    /// - Parameter diagnostic: A diagnostic from ``compile(options:export:)``
+    ///   or another compile of this session. Diagnostics without a range get no fixes.
+    /// - Returns: The fixes, at most one of them ``TypstFix/isPreferred``.
+    public func fixes(for diagnostic: TypstDiagnostic) throws -> [TypstFix] {
+        guard let range = diagnostic.range else { return [] }
+        let request = FixQueryRequest(
+            path: range.path, start: range.start, end: range.end,
+            message: diagnostic.message, hints: diagnostic.hints.map(\.message)
+        )
+        return try perform(request) ?? []
+    }
+
     /// The labels of the last laid-out document, in order and without
     /// duplicates, followed by the keys of its bibliographies, as `@`
     /// reference completions offer them.
@@ -274,6 +295,10 @@ public final class TypstSession: @unchecked Sendable {
     }
 
     private func query<T: Decodable>(_ request: QueryRequest) throws -> T? {
+        try perform(request)
+    }
+
+    private func perform<T: Decodable>(_ request: some Encodable) throws -> T? {
         let json = try TypstCompiler.encode(request)
         let handle = json.withUnsafeBytes { json in
             swift_typst_session_query(self.handle, json.bindMemory(to: UInt8.self).baseAddress, json.count)
@@ -516,6 +541,15 @@ private struct CompileRequest: Encodable {
     let cacheRetention: Int?
     let labels: [String]
     let clock: Clock
+}
+
+private struct FixQueryRequest: Encodable {
+    var kind = "fixes"
+    let path: String
+    let start: Int
+    let end: Int
+    let message: String
+    let hints: [String]
 }
 
 private struct QueryRequest: Encodable {

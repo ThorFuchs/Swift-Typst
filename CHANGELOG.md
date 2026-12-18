@@ -3,6 +3,20 @@
 All notable changes to Swift-Typst. Versions refer to the Swift package; the
 prebuilt bridge is published under a matching `bridge-v…` release tag.
 
+## Unreleased (planned 1.7.0)
+
+### Added
+
+- `TypstSession.fixes(for:)` and `TypstFix`: one-click fixes for a
+  diagnostic, as edits with a title, a stable kind and at most one preferred
+  fix. Covers misspelled variables, functions and named arguments (closest
+  name in scope or parameter), unknown font families (closest installed
+  family), references to missing labels (closest label of the last layout),
+  numbers without a unit, expressions that need `context`, unknown names in
+  math (`#`, `std.`, separate letters, quotes), stray `#` in code, `#` in
+  markup that starts code, and `!`, `&&`, `||`, `~=`. Bridge: new session
+  query `fixes`; the C API is unchanged.
+
 ## 1.6.0 (bridge `bridge-v1.6.0`)
 
 Adds SVG export and a label list to sessions, and template and package

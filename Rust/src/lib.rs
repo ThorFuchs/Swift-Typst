@@ -1,4 +1,5 @@
 //! Internal Swift-Typst C bridge. All returned storage remains Rust-owned.
+mod fixes;
 mod fonts;
 mod package;
 mod session;

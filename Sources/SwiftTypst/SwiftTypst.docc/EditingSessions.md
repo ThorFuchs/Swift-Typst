@@ -61,6 +61,16 @@ one finished doesn't replace the newer layout.
   semantic tokens, it needs only the parser, so it works before the first
   compile and while the source has errors. Headings created by code
   (`#heading[...]`, show rules) are not listed.
+- ``TypstSession/fixes(for:)`` turns a diagnostic into one-click fixes
+  (``TypstFix``), for a quick-fix menu or an LSP `textDocument/codeAction`
+  answer. Typst's own hints only describe a fix; the session computes the
+  edits: the closest name in scope for a misspelled variable, function or
+  named argument, the closest installed font family, the closest label of the
+  last layout, a unit for a bare number, `context` for an expression that
+  needs it, `#`, `std.`, spaces or quotes for unknown names in math, and
+  Typst's operators for `!`, `&&`, `||` and `~=`. At most one fix is
+  ``TypstFix/isPreferred``, for a shortcut that applies it directly. When the
+  text at the diagnostic has changed since the compile, there are no fixes.
 - ``TypstSession/labels()`` lists the labels of the last layout with what
   they are attached to (a figure's caption, a heading's text), followed by
   the bibliography keys, as `@` reference completions offer them.
