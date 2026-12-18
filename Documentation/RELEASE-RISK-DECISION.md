@@ -177,13 +177,14 @@ recorded as the accepted `lockfile_extensions` entry in
   `a2142ac12dd276f0d8f9519134189e2ee36807317dbe0bfbcb79c9e48c1946f8`; see
   [RELEASE-1.6.0.md](RELEASE-1.6.0.md).
 
-## Proposed extension to the 1.7.0 lockfile
+## Extension to the 1.7.0 lockfile (18 December 2026)
 
-Not yet decided. The HTML export planned for 1.7.0
-(`TypstSession.html(pretty:)`) makes the bridge depend directly on
-`typst-html`. The release owner must set the `lockfile_extensions` entry in
-`RELEASE-RISK-DECISION.json` to `accepted`, with the date, before the bridge
-is built for release.
+On 18 December 2026, the release owner explicitly extended the same decision,
+with the same reasoning and safeguards, to the lockfile of the HTML export
+planned for 1.7.0 (`TypstSession.html(pretty:)`), which makes the bridge
+depend directly on `typst-html`. This is a new decision for the lockfile
+below, not a silent inheritance. It is recorded as the accepted
+`lockfile_extensions` entry in `RELEASE-RISK-DECISION.json`.
 
 - Cargo.lock SHA-256 on top of the 1.6.0 lockfile:
   `aff39c6d619116458b95798535d3336cae0043d48b0051c8c4e18436d7992d70`. The only difference to the 1.6.0 lockfile is this edge.
@@ -195,6 +196,6 @@ is built for release.
   feature only in a separate library used for this export, so paged compiles,
   PDF output and the IDE queries are unchanged.
 - krilla 0.8.2, its crate archive and the upstream krilla NOTICE are unchanged.
-- Scope once accepted: SwiftPM release version `1.7.0`, tags `v1.7.0` and
+- Scope: SwiftPM release version `1.7.0`, tags `v1.7.0` and
   `bridge-v1.7.0`. The asset checksums are recorded here after CI has built
   them; see [RELEASE-1.7.0.md](RELEASE-1.7.0.md).

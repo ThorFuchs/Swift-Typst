@@ -15,8 +15,7 @@ the branch builds the two bridge assets once the lockfile extension below is
 accepted; `Package.swift` on the branch then gets their URLs under
 `bridge-v1.7.0` and their SwiftPM checksums.
 
-Prepared assets: not built yet (CI skips the asset jobs while the 1.7.0
-lockfile extension is `proposed`).
+Prepared assets: pending, built by CI on this branch.
 
 | Asset | SHA-256 |
 | --- | --- |
@@ -31,16 +30,13 @@ files whose checksums match `Package.swift`.
 `Rust/Cargo.lock` changed since 1.6.0 by one dependency edge on `typst-html`
 (`aff39c6d619116458b95798535d3336cae0043d48b0051c8c4e18436d7992d70`); no
 package or version was added. The `fixes` query needs no new dependency. The
-owner must accept the 1.7.0 lockfile extension of the krilla risk decision
-before the assets are built; see [RELEASE-RISK-DECISION.md](RELEASE-RISK-DECISION.md).
+owner accepted the 1.7.0 lockfile extension of the krilla risk decision on
+18 December 2026; see [RELEASE-RISK-DECISION.md](RELEASE-RISK-DECISION.md),
+which also records the asset checksums.
 
 ## Steps for the owner
 
-1. In `Documentation/RELEASE-RISK-DECISION.json` on the release branch, set the
-   `lockfile_extensions` entry with `"source_version": "1.7.0"` to
-   `"decision": "accepted"` and `"decision_date"` to the date, and change the
-   heading "Proposed extension to the 1.7.0 lockfile" in
-   `RELEASE-RISK-DECISION.md` accordingly. CI then builds the assets.
+1. Done on 18 December 2026: the owner accepted the 1.7.0 lockfile extension.
 2. The next commit on the branch points `Package.swift` at those assets and
    records the run id and checksums here and in the risk decision.
 
