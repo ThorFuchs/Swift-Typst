@@ -1,7 +1,7 @@
 use std::{collections::{BTreeMap, HashMap, HashSet}, ops::Range, str::FromStr, sync::{Arc, Mutex}};
 use ecow::EcoString;
 use typst::{
-    Library, LibraryExt, World,
+    Feature, Library, LibraryExt, World,
     diag::{FileError, FileResult, PackageError},
     foundations::{Bytes, Datetime, Dict, Duration, IntoValue, NativeElement, Recipe, Selector, Styles, Transformation},
     syntax::{FileId, RootedPath, Source, Span, VirtualPath, VirtualRoot, package::PackageSpec},
@@ -14,6 +14,9 @@ use crate::{Request, fonts::{self, FontCollection, FontSet}};
 #[derive(Clone)]
 pub struct MemoryWorld {
     library: Arc<LazyHash<Library>>,
+    /// What the library was built from, to build its HTML variant.
+    inputs: Arc<BTreeMap<String, String>>,
+    bundled_fonts: bool,
     main: FileId,
     files: HashMap<FileId, Bytes>,
     sources: HashMap<FileId, Source>,
@@ -83,9 +86,11 @@ impl MemoryWorld {
             return Err("invalid clock timestamp".into());
         }
         if request.local_offset_seconds.unsigned_abs() >= 86_400 { return Err("local UTC offset must be less than 24 hours".into()); }
-        let library = library(&request.inputs, request.bundled_fonts);
+        let library = library(&request.inputs, request.bundled_fonts, false);
         Ok(Self {
             library,
+            inputs: Arc::new(request.inputs.clone()),
+            bundled_fonts: request.bundled_fonts,
             main, files, sources, fonts,
             clock: request.clock_unix_seconds,
             local_offset: request.local_offset_seconds,
@@ -236,19 +241,32 @@ impl typst_ide::IdeWorld for MemoryWorld {
     fn packages(&self) -> &[(PackageSpec, Option<EcoString>)] { &self.index }
 }
 
+impl MemoryWorld {
+    /// The same world with Typst's experimental HTML feature enabled, as
+    /// `typst compile --features html` does. Only HTML export uses it, so
+    /// paged compiles never see the `html` module.
+    pub fn for_html(&self) -> Self {
+        let mut world = self.clone();
+        world.library = library(&self.inputs, self.bundled_fonts, true);
+        world
+    }
+}
+
 /// Returns the standard library for the inputs. The most recently built
-/// library per bundled-font mode is reused, so consecutive compiles with the
-/// same inputs share one library and its precomputed hash.
-fn library(inputs: &BTreeMap<String, String>, bundled_fonts: bool) -> Arc<LazyHash<Library>> {
+/// library per bundled-font mode and target is reused, so consecutive
+/// compiles with the same inputs share one library and its precomputed hash.
+fn library(inputs: &BTreeMap<String, String>, bundled_fonts: bool, html: bool) -> Arc<LazyHash<Library>> {
     type Entry = Option<(BTreeMap<String, String>, Arc<LazyHash<Library>>)>;
-    static LAST: Mutex<[Entry; 2]> = Mutex::new([None, None]);
-    let slot = usize::from(bundled_fonts);
+    static LAST: Mutex<[Entry; 4]> = Mutex::new([None, None, None, None]);
+    let slot = usize::from(bundled_fonts) + 2 * usize::from(html);
     if let Some((key, library)) = &LAST.lock().unwrap_or_else(|e| e.into_inner())[slot] {
         if key == inputs { return library.clone(); }
     }
     let mut dict = Dict::new();
     for (key, value) in inputs { dict.insert(key.as_str().into(), value.clone().into_value()); }
-    let mut library = Library::builder().with_inputs(dict).build();
+    let mut builder = Library::builder().with_inputs(dict);
+    if html { builder = builder.with_features([Feature::Html].into_iter().collect()); }
+    let mut library = builder.build();
     if bundled_fonts {
         // A library-level show-set rule preserves source ranges and allows
         // the caller's document-level show rules to override this default.

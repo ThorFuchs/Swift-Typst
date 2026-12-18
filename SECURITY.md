@@ -4,13 +4,14 @@
 
 | Version | Supported |
 | --- | --- |
-| 1.6.x | Yes |
-| 1.5.x | No, please upgrade to 1.6 (source-compatible) |
-| 1.4.x | No, please upgrade to 1.6 (source-compatible) |
-| 1.3.x | No, please upgrade to 1.6 (source-compatible) |
-| 1.2.x | No, please upgrade to 1.6 (source-compatible) |
-| 1.1.x | No, please upgrade to 1.6 (source-compatible) |
-| 1.0.x | No, please upgrade to 1.6 |
+| 1.7.x | Yes |
+| 1.6.x | No, please upgrade to 1.7 (source-compatible) |
+| 1.5.x | No, please upgrade to 1.7 (source-compatible) |
+| 1.4.x | No, please upgrade to 1.7 (source-compatible) |
+| 1.3.x | No, please upgrade to 1.7 (source-compatible) |
+| 1.2.x | No, please upgrade to 1.7 (source-compatible) |
+| 1.1.x | No, please upgrade to 1.7 (source-compatible) |
+| 1.0.x | No, please upgrade to 1.7 |
 
 ## Reporting a vulnerability
 

@@ -235,6 +235,33 @@ public final class TypstSession: @unchecked Sendable {
         try query(.init(kind: "outline", path: path ?? main)) ?? []
     }
 
+    /// The entry point as an HTML page, with Typst's HTML export.
+    ///
+    /// Typst marks HTML export as experimental: it is incomplete and may
+    /// change with any Typst release. Equations become MathML; the `html`
+    /// module (`#html.elem("aside")[...]`) is available, as with
+    /// `typst compile --features html`, but only for this export, so the
+    /// paged preview is unaffected.
+    ///
+    /// The export compiles the session's current sources for the HTML
+    /// target, independently of ``compile(options:export:)``.
+    /// - Parameter pretty: Whether to indent the HTML for reading.
+    /// - Returns: The page and the warnings of the HTML compile.
+    /// - Throws: A ``TypstError`` with code ``TypstError/Code/compilationFailed``
+    ///   and the diagnostics, and any ``TypstError/missingPackages``, when
+    ///   the document doesn't compile for HTML.
+    public func html(pretty: Bool = false) throws -> TypstHTMLDocument {
+        var request = QueryRequest(kind: "html")
+        request.pretty = pretty
+        guard let reply: HTMLReply = try query(request) else {
+            throw TypstError(.bridgeError, message: "The HTML export returned nothing")
+        }
+        guard let html = reply.html else {
+            throw TypstError(.compilationFailed, diagnostics: reply.diagnostics, missingPackages: reply.missingPackages)
+        }
+        return TypstHTMLDocument(html: html, warnings: reply.diagnostics, missingPackages: reply.missingPackages)
+    }
+
     /// One-click fixes for a diagnostic of the last compile, such as the
     /// closest function name for a misspelled one, the closest installed font
     /// or label, a missing unit or a missing `context`.
@@ -307,6 +334,23 @@ public final class TypstSession: @unchecked Sendable {
         guard reply.status == "ok" else { throw TypstError(.invalidRequest, message: reply.message) }
         return reply.result
     }
+}
+
+/// A document exported as HTML by ``TypstSession/html(pretty:)``.
+public struct TypstHTMLDocument: Sendable, Equatable {
+    /// The page, starting with `<!DOCTYPE html>`.
+    public let html: String
+    /// Warnings of the HTML compile, such as elements HTML export ignores.
+    public let warnings: [TypstDiagnostic]
+    /// Packages the document imports that were not supplied; empty when the
+    /// export succeeded with every package.
+    public let missingPackages: [TypstPackageSpec]
+}
+
+private struct HTMLReply: Decodable {
+    let html: String?
+    let diagnostics: [TypstDiagnostic]
+    let missingPackages: [TypstPackageSpec]
 }
 
 /// Which character a cursor between two characters refers to.
@@ -561,6 +605,7 @@ private struct QueryRequest: Encodable {
     var page: Int?
     var x: Double?
     var y: Double?
+    var pretty: Bool?
     var merged: Bool?
     var gap: Double?
     var renderBleed: Bool?
