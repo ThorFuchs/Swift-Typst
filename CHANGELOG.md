@@ -3,7 +3,12 @@
 All notable changes to Swift-Typst. Versions refer to the Swift package; the
 prebuilt bridge is published under a matching `bridge-v…` release tag.
 
-## Unreleased (planned 1.7.0)
+## 1.7.0 (bridge `bridge-v1.7.0`)
+
+Adds one-click fixes for diagnostics and HTML export to sessions. Existing
+APIs are unchanged and source-compatible. The bridge answers the new session
+queries `fixes` and `html`, so both bridge assets change; the C API is
+unchanged.
 
 ### Added
 
@@ -24,7 +29,7 @@ prebuilt bridge is published under a matching `bridge-v…` release tag.
   diagnostics; the upstream "experimental" warning is left out.
   Bridge: new session query `html`; the C API is unchanged.
 
-## 1.6.0 (bridge `bridge-v1.6.0`)
+## 1.6.0 — 18 December 2026 (bridge `bridge-v1.6.0`)
 
 Adds SVG export and a label list to sessions, and template and package
 browser support to SwiftTypstUniverse. Existing APIs are unchanged and

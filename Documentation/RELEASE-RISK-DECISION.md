@@ -195,3 +195,6 @@ is built for release.
   feature only in a separate library used for this export, so paged compiles,
   PDF output and the IDE queries are unchanged.
 - krilla 0.8.2, its crate archive and the upstream krilla NOTICE are unchanged.
+- Scope once accepted: SwiftPM release version `1.7.0`, tags `v1.7.0` and
+  `bridge-v1.7.0`. The asset checksums are recorded here after CI has built
+  them; see [RELEASE-1.7.0.md](RELEASE-1.7.0.md).

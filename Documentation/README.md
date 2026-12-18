@@ -9,6 +9,7 @@ not updated when the code changes.
 | Document | Content |
 | --- | --- |
 | [PRODUCTION-STATUS.md](PRODUCTION-STATUS.md) | Validated scope, CI evidence and measurements (sizes, memory, speed) per release. |
+| [RELEASE-1.7.0.md](RELEASE-1.7.0.md) | Release guide and asset checksums for 1.7.0 / `bridge-v1.7.0` (one-click fixes, HTML export). |
 | [RELEASE-1.6.0.md](RELEASE-1.6.0.md) | Release guide and asset checksums for 1.6.0 / `bridge-v1.6.0` (SVG export, labels, Universe templates and package metadata). |
 | [RELEASE-1.5.0.md](RELEASE-1.5.0.md) | Release guide and asset checksums for 1.5.0 / `bridge-v1.5.0` (heading outline). |
 | [RELEASE-1.4.0.md](RELEASE-1.4.0.md) | Release guide and asset checksums for 1.4.0 / `bridge-v1.4.0` (Universe packages, `SwiftTypstUniverse`). |

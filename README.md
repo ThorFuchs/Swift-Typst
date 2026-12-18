@@ -1,6 +1,6 @@
 # Swift-Typst
 
-[![Package tag: v1.6.0](https://img.shields.io/badge/package-v1.6.0-blue)](https://github.com/ThorFuchs/Swift-Typst/releases/tag/bridge-v1.6.0)
+[![Package tag: v1.7.0](https://img.shields.io/badge/package-v1.7.0-blue)](https://github.com/ThorFuchs/Swift-Typst/releases/tag/bridge-v1.7.0)
 [![CI](https://github.com/ThorFuchs/Swift-Typst/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-Typst/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Documentation](https://img.shields.io/badge/DocC-documentation-5B5BD6)](https://thorfuchs.github.io/Swift-Typst/)
@@ -14,11 +14,11 @@ The documentation website follows `main`; released versions can differ.
 Swift 6.4.2 interface to the embedded Typst 0.15.1 compiler. It compiles
 in-memory projects to PDF and, since 1.1, supports live previews with bounded
 memory, reusable fonts, label positions and cooperative cancellation; since
-1.6 a session also exports SVG. Calls
+1.6 a session also exports SVG and since 1.7 HTML. Calls
 are synchronous and do not invoke a subprocess. Changes are listed in the
 [changelog](CHANGELOG.md).
 
-> **Platform scope:** version 1.6.0 supports the platform variants and WASI host
+> **Platform scope:** version 1.7.0 supports the platform variants and WASI host
 > described below. Browser hosting, remaining license uncertainty and validation
 > limits are documented in
 > [Documentation/PRODUCTION-STATUS.md](Documentation/PRODUCTION-STATUS.md).
@@ -42,12 +42,12 @@ the previews. Names, contact details and data in the examples are fictional.
 ## Installation
 
 Add the package to a SwiftPM manifest. The SwiftPM version is the
-[v1.6.0 tag](https://github.com/ThorFuchs/Swift-Typst/tree/v1.6.0); the
-[bridge-v1.6.0 release](https://github.com/ThorFuchs/Swift-Typst/releases/tag/bridge-v1.6.0)
+[v1.7.0 tag](https://github.com/ThorFuchs/Swift-Typst/tree/v1.7.0); the
+[bridge-v1.7.0 release](https://github.com/ThorFuchs/Swift-Typst/releases/tag/bridge-v1.7.0)
 on the same commit carries the binary bridge assets:
 
 ```swift
-.package(url: "https://github.com/ThorFuchs/Swift-Typst.git", from: "1.6.0")
+.package(url: "https://github.com/ThorFuchs/Swift-Typst.git", from: "1.7.0")
 ```
 
 Use the `SwiftTypst` product from the `Swift-Typst` package. The release
@@ -111,7 +111,7 @@ a `TypstFontSet` or through `TypstProject.fonts`. Font selection affects layout,
 text extraction; see [the font investigation](Documentation/FONT-INVESTIGATION.md).
 The krilla/resvg provenance and historical font distribution questions remain
 documented in [Notices/README.md](Notices/README.md). The release owner's
-decision on the remaining krilla risk, scoped to the exact 1.0.0, 1.1.0, 1.2.0, 1.3.0, 1.4.0, 1.5.0 and 1.6.0
+decision on the remaining krilla risk, scoped to the exact 1.0.0, 1.1.0, 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0 and 1.7.0
 assets, is recorded in [RELEASE-RISK-DECISION.md](Documentation/RELEASE-RISK-DECISION.md).
 
 ## Editors and live previews
