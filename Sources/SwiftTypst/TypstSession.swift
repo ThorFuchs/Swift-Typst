@@ -262,7 +262,70 @@ public final class TypstSession: @unchecked Sendable {
         return TypstHTMLDocument(html: html, warnings: reply.diagnostics, missingPackages: reply.missingPackages)
     }
 
+    /// One-click fixes for a diagnostic of the last compile, such as the
+    /// closest function name for a misspelled one, the closest installed font
+    /// or label, a missing unit or a missing `context`.
+    ///
+    /// The fixes are computed from the session's current sources. When the
+    /// text at the diagnostic has changed since the compile that reported it,
+    /// the result is empty rather than a fix for text that is gone. Fixes
+    /// that need the document, such as label suggestions, use the last
+    /// successfully laid-out document.
+    /// - Parameter diagnostic: A diagnostic from ``compile(options:export:)``
+    ///   or another compile of this session. Diagnostics without a range get no fixes.
+    /// - Returns: The fixes, at most one of them ``TypstFix/isPreferred``.
+    public func fixes(for diagnostic: TypstDiagnostic) throws -> [TypstFix] {
+        guard let range = diagnostic.range else { return [] }
+        let request = FixQueryRequest(
+            path: range.path, start: range.start, end: range.end,
+            message: diagnostic.message, hints: diagnostic.hints.map(\.message)
+        )
+        return try perform(request) ?? []
+    }
+
+    /// The labels of the last laid-out document, in order and without
+    /// duplicates, followed by the keys of its bibliographies, as `@`
+    /// reference completions offer them.
+    ///
+    /// Empty before the first compile; compile with `export: false` to
+    /// lay out without exporting.
+    public func labels() throws -> [TypstLabel] {
+        try query(.init(kind: "labels")) ?? []
+    }
+
+    // MARK: SVG export
+
+    /// One page of the last laid-out document as an SVG image, or `nil`
+    /// before the first compile.
+    /// - Parameters:
+    ///   - page: The one-based page number.
+    ///   - renderBleed: Whether the image includes the page's bleed area.
+    /// - Throws: A ``TypstError`` if the page doesn't exist.
+    public func svg(page: Int, renderBleed: Bool = false) throws -> String? {
+        try query(.init(kind: "svg", page: page, renderBleed: renderBleed))
+    }
+
+    /// Every page of the last laid-out document as a separate SVG image,
+    /// or none before the first compile.
+    /// - Parameter renderBleed: Whether the images include the pages' bleed area.
+    public func svgPages(renderBleed: Bool = false) throws -> [String] {
+        try query(.init(kind: "svg", renderBleed: renderBleed)) ?? []
+    }
+
+    /// All pages of the last laid-out document below each other in one SVG
+    /// image, or `nil` before the first compile.
+    /// - Parameters:
+    ///   - gap: Points between two pages, at least 0.
+    ///   - renderBleed: Whether the image includes the pages' bleed area.
+    public func mergedSVG(gap: Double = 0, renderBleed: Bool = false) throws -> String? {
+        try query(.init(kind: "svg", merged: true, gap: gap, renderBleed: renderBleed))
+    }
+
     private func query<T: Decodable>(_ request: QueryRequest) throws -> T? {
+        try perform(request)
+    }
+
+    private func perform<T: Decodable>(_ request: some Encodable) throws -> T? {
         let json = try TypstCompiler.encode(request)
         let handle = json.withUnsafeBytes { json in
             swift_typst_session_query(self.handle, json.bindMemory(to: UInt8.self).baseAddress, json.count)
@@ -426,6 +489,25 @@ public struct TypstHeading: Sendable, Equatable, Decodable {
     public let label: String?
 }
 
+/// A label of a laid-out document or a bibliography key, as
+/// ``TypstSession/labels()`` reports it.
+public struct TypstLabel: Sendable, Equatable, Hashable, Decodable {
+    /// The label without angle brackets, as `@name` refers to it.
+    public let name: String
+    /// What the label is attached to, as plain text: a figure's caption,
+    /// a heading's text and so on.
+    public let detail: String?
+    /// Whether this is a bibliography key rather than a label in the document.
+    public let bibliography: Bool
+
+    /// Creates a label description.
+    public init(name: String, detail: String? = nil, bibliography: Bool = false) {
+        self.name = name
+        self.detail = detail
+        self.bibliography = bibliography
+    }
+}
+
 private struct UpdateRequest: Encodable {
     let kind: String
     var path: String?
@@ -505,6 +587,15 @@ private struct CompileRequest: Encodable {
     let clock: Clock
 }
 
+private struct FixQueryRequest: Encodable {
+    var kind = "fixes"
+    let path: String
+    let start: Int
+    let end: Int
+    let message: String
+    let hints: [String]
+}
+
 private struct QueryRequest: Encodable {
     let kind: String
     var path: String?
@@ -515,9 +606,16 @@ private struct QueryRequest: Encodable {
     var x: Double?
     var y: Double?
     var pretty: Bool?
+    var merged: Bool?
+    var gap: Double?
+    var renderBleed: Bool?
 
     init(kind: String, path: String? = nil, offset: Int? = nil, explicit: Bool? = nil, side: TypstCursorSide? = nil,
-         page: Int? = nil, x: Double? = nil, y: Double? = nil) {
+         page: Int? = nil, x: Double? = nil, y: Double? = nil,
+         merged: Bool? = nil, gap: Double? = nil, renderBleed: Bool? = nil) {
+        self.merged = merged
+        self.gap = gap
+        self.renderBleed = renderBleed
         self.kind = kind
         self.path = path
         self.offset = offset

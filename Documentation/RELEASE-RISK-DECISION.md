@@ -151,6 +151,32 @@ inheritance. It is recorded as the accepted `lockfile_extensions` entry in
   `43cdf9fc175af49956e3e0fa9a2f849afaa0595d78ea73991aa0a9863d3e65fe`; see
   [RELEASE-1.5.0.md](RELEASE-1.5.0.md).
 
+## Extension to the 1.6.0 lockfile (16 December 2026)
+
+On 16 December 2026, the release owner explicitly extended the same decision,
+with the same reasoning and safeguards, to the lockfile of the SVG export
+planned for 1.6.0, which makes the bridge depend directly on `typst-svg`. This
+is a new decision for the lockfile below, not a silent inheritance. It is
+recorded as the accepted `lockfile_extensions` entry in
+`RELEASE-RISK-DECISION.json`.
+
+- New Cargo.lock SHA-256:
+  `6b0ffaa81801afe2ffbdc70fa2284fb07edc42f843ce736027165a03ed007ef4`.
+- No package or version is added or changed. The only difference to the
+  1.4.0 lockfile is one dependency edge of `swift-typst-bridge` on
+  `typst-svg` 0.15.1, which was already in the lockfile through
+  `typst-html`. `Notices/Rust/inventory.json` lists the same 299 packages
+  and only records the new lockfile hash.
+- krilla 0.8.2, its crate archive and the upstream krilla NOTICE are unchanged.
+
+- SwiftPM release version `1.6.0`, tags `v1.6.0` and `bridge-v1.6.0`. Assets
+  from CI run 49933432589 (commit `2636cbceac4022102a565a6697ca45daf404880f`):
+  `CTypstBridge-apple.zip`
+  `32017a092e94ee3506b17fb494c568305e1dc6e725921d489f2ebddfc97c8bf3` and
+  `CTypstBridge-portable.zip`
+  `a2142ac12dd276f0d8f9519134189e2ee36807317dbe0bfbcb79c9e48c1946f8`; see
+  [RELEASE-1.6.0.md](RELEASE-1.6.0.md).
+
 ## Proposed extension to the 1.7.0 lockfile
 
 Not yet decided. The HTML export planned for 1.7.0
@@ -159,13 +185,12 @@ Not yet decided. The HTML export planned for 1.7.0
 `RELEASE-RISK-DECISION.json` to `accepted`, with the date, before the bridge
 is built for release.
 
-- Cargo.lock SHA-256 on the feature branch (on top of 1.5.0):
-  `1687eddf50e66dad765302cbb618ace2e47894efd00ab0adbf5c3bd00b1dfa60`. It changes once the 1.6.0 lockfile (`typst-svg` edge) and other
-  1.7.0 changes are merged; the entry records the final hash.
+- Cargo.lock SHA-256 on top of the 1.6.0 lockfile:
+  `aff39c6d619116458b95798535d3336cae0043d48b0051c8c4e18436d7992d70`. The only difference to the 1.6.0 lockfile is this edge.
 - No package or version is added or changed: one dependency edge of
   `swift-typst-bridge` on `typst-html` 0.15.1, which `typst` already depends
-  on. `Notices/Rust/inventory.json` lists the same packages and only records
-  the new lockfile hash.
+  on. `Notices/Rust/inventory.json` lists the same 299 packages and only
+  records the new lockfile hash.
 - HTML export is experimental upstream. The bridge enables Typst's `html`
   feature only in a separate library used for this export, so paged compiles,
   PDF output and the IDE queries are unchanged.

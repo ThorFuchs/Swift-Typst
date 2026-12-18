@@ -6,8 +6,8 @@ import PackageDescription
 // resolve the Apple-only asset for macOS and iOS, and other hosts resolve the
 // Linux and WASI asset. Cross-compiling from macOS to Linux or WASI therefore
 // needs a locally built bridge (see Artifacts/README.md).
-let appleBridge: Target = .binaryTarget(name: "CTypstBridge", url: "https://github.com/ThorFuchs/Swift-Typst/releases/download/bridge-v1.5.0/CTypstBridge-apple.zip", checksum: "d14fe73a0447e78790ac88f30b427003a65004e4f026f8a8be6cd27451f78e1f")
-let portableBridge: Target = .binaryTarget(name: "CTypstBridge", url: "https://github.com/ThorFuchs/Swift-Typst/releases/download/bridge-v1.5.0/CTypstBridge-portable.zip", checksum: "43cdf9fc175af49956e3e0fa9a2f849afaa0595d78ea73991aa0a9863d3e65fe")
+let appleBridge: Target = .binaryTarget(name: "CTypstBridge", url: "https://github.com/ThorFuchs/Swift-Typst/releases/download/bridge-v1.6.0/CTypstBridge-apple.zip", checksum: "32017a092e94ee3506b17fb494c568305e1dc6e725921d489f2ebddfc97c8bf3")
+let portableBridge: Target = .binaryTarget(name: "CTypstBridge", url: "https://github.com/ThorFuchs/Swift-Typst/releases/download/bridge-v1.6.0/CTypstBridge-portable.zip", checksum: "a2142ac12dd276f0d8f9519134189e2ee36807317dbe0bfbcb79c9e48c1946f8")
 #if os(macOS)
 let bridge = appleBridge
 #else

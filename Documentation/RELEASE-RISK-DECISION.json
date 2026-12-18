@@ -33,10 +33,19 @@
       ]
     },
     {
+      "decision": "accepted",
+      "decision_date": "2026-12-16",
+      "source_version": "1.6.0",
+      "cargo_lock_sha256": "6b0ffaa81801afe2ffbdc70fa2284fb07edc42f843ce736027165a03ed007ef4",
+      "added": [
+        "no new package: direct dependency edge on typst-svg 0.15.1, already in the lockfile through typst-html"
+      ]
+    },
+    {
       "decision": "proposed",
       "decision_date": null,
       "source_version": "1.7.0",
-      "cargo_lock_sha256": "1687eddf50e66dad765302cbb618ace2e47894efd00ab0adbf5c3bd00b1dfa60",
+      "cargo_lock_sha256": "aff39c6d619116458b95798535d3336cae0043d48b0051c8c4e18436d7992d70",
       "added": [
         "no new package: direct dependency edge on typst-html 0.15.1, already in the lockfile as a dependency of typst"
       ]

@@ -116,3 +116,61 @@ private func session(_ text: String, inputs: [String: String] = [:]) throws -> T
     #expect(error?.code == .compilationFailed)
     #expect(error?.diagnostics.first?.range == TypstSourceRange(path: "main.typ", start: 1, end: 10))
 }
+
+@Test func sessionOffersFixesForDiagnostics() throws {
+    let text = "Größe: #bxo[Hi]"
+    let session = try session(text)
+    let error = #expect(throws: TypstError.self) { try session.compile() }
+    let diagnostic = try #require(error?.diagnostics.first)
+    let fixes = try session.fixes(for: diagnostic)
+    let fix = try #require(fixes.first { $0.isPreferred })
+    #expect(fix.kind == .spelling)
+    #expect(fix.title == "Change to `box`")
+    #expect(fixes.filter(\.isPreferred).count == 1)
+    var utf8 = Array(text.utf8)
+    for edit in fix.edits.reversed() { utf8.replaceSubrange(edit.start..<edit.end, with: Array(edit.text.utf8)) }
+    #expect(String(decoding: utf8, as: UTF8.self) == "Größe: #box[Hi]")
+
+    // Once the text at the diagnostic changes, the old diagnostic has no fix.
+    try session.setSource("Größe: #box[Hi]", at: "main.typ")
+    #expect(try session.fixes(for: diagnostic).isEmpty)
+}
+
+@Test func sessionFixesWarningsAndHints() throws {
+    let session = try session("#set text(font: \"Libertinus Serf\")\n#text(size: 12)[x]")
+    let error = #expect(throws: TypstError.self) { try session.compile() }
+    let diagnostics = try #require(error?.diagnostics)
+    let unit = try #require(diagnostics.first { $0.message.hasPrefix("expected") })
+    #expect(try session.fixes(for: unit).first(where: \.isPreferred)?.edits.first?.text == "12pt")
+
+    try session.setSource("#set text(font: \"Libertinus Serf\")\nHi", at: "main.typ")
+    let warning = try #require(try session.compile().warnings.first)
+    let font = try #require(try session.fixes(for: warning).first)
+    #expect(font.kind == TypstFix.Kind.font)
+    #expect(font.edits.first?.text == "Libertinus Serif")
+}
+
+@Test func sessionListsLabelsOfTheLastLayout() throws {
+    let session = try session("= Intro <intro>\n#figure([x], caption: [A *bold* cat]) <cat>\nSee @cat.")
+    #expect(try session.labels().isEmpty)
+    _ = try session.compile(export: false)
+    #expect(try session.labels() == [
+        TypstLabel(name: "intro", detail: "Intro"),
+        TypstLabel(name: "cat", detail: "A bold cat"),
+    ])
+}
+
+@Test func sessionExportsSVG() throws {
+    let session = try session("#set page(width: 4cm, height: 3cm)\nOne#pagebreak()Two")
+    #expect(try session.svg(page: 1) == nil)
+    #expect(try session.svgPages().isEmpty)
+    _ = try session.compile(export: false)
+    let pages = try session.svgPages()
+    #expect(pages.count == 2)
+    #expect(pages.allSatisfy { $0.hasPrefix("<svg") })
+    #expect(try session.svg(page: 2) == pages[1])
+    let merged = try #require(try session.mergedSVG(gap: 10))
+    #expect(merged.contains("viewBox=\"0 0 113.385826772 180.078740157\""))
+    #expect(throws: TypstError.self) { try session.svg(page: 3) }
+    #expect(throws: TypstError.self) { try session.mergedSVG(gap: -1) }
+}

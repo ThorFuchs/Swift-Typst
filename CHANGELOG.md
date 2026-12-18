@@ -3,19 +3,65 @@
 All notable changes to Swift-Typst. Versions refer to the Swift package; the
 prebuilt bridge is published under a matching `bridge-v…` release tag.
 
-## Unreleased
+## Unreleased (planned 1.7.0)
 
 ### Added
 
+- `TypstSession.fixes(for:)` and `TypstFix`: one-click fixes for a
+  diagnostic, as edits with a title, a stable kind and at most one preferred
+  fix. Covers misspelled variables, functions and named arguments (closest
+  name in scope or parameter), unknown font families (closest installed
+  family), references to missing labels (closest label of the last layout),
+  numbers without a unit, expressions that need `context`, unknown names in
+  math (`#`, `std.`, separate letters, quotes), stray `#` in code, `#` in
+  markup that starts code, and `!`, `&&`, `||`, `~=`. Bridge: new session
+  query `fixes`; the C API is unchanged.
 - HTML export: `TypstSession.html(pretty:)` and `TypstHTMLDocument`, through
   Typst 0.15.1's experimental HTML export (`typst-html`, already in the
   lockfile through `typst`, now a direct dependency). Equations become
   MathML, and the `html` module is available for this export only, so paged
   compiles are unchanged. Compile errors throw `TypstError` with the
-  diagnostics; the upstream "experimental" warning is left out. Needs the
-  next `bridge-v…` release.
+  diagnostics; the upstream "experimental" warning is left out.
+  Bridge: new session query `html`; the C API is unchanged.
 
-## 1.5.0 (bridge `bridge-v1.5.0`)
+## 1.6.0 (bridge `bridge-v1.6.0`)
+
+Adds SVG export and a label list to sessions, and template and package
+browser support to SwiftTypstUniverse. Existing APIs are unchanged and
+source-compatible. The bridge answers the new session queries `svg` and
+`labels` and returns the `[template]` section when unpacking, so both bridge
+assets change; the C API is unchanged.
+
+### Added
+
+- SVG export from a session's last layout: `TypstSession.svg(page:renderBleed:)`,
+  `svgPages(renderBleed:)` and `mergedSVG(gap:renderBleed:)`, via `typst-svg`
+  0.15.1. The crate was already in the lockfile through `typst-html`; it is now
+  a direct dependency of the bridge, so the set of Rust packages is unchanged.
+- `TypstSession.labels()` and `TypstLabel`: the labels of the last layout with
+  their detail text, then the bibliography keys, from `typst-ide`'s
+  `analyze_labels`. Needs a bridge with the `labels` and `svg` queries
+  (the next `bridge-v…` release).
+- `TypstPackageArchive.Unpacked.template` and `TypstPackageArchive.Template`:
+  the `[template]` section of a template package's `typst.toml`, and
+  `Manifest.keywords`, `categories` and `disciplines`. Bridge: the unpack
+  reply also carries `template`; the C API is unchanged. With an older
+  bridge `template` is `nil`.
+- SwiftTypstUniverse: `TypstUniversePackageInfo` carries authors, keywords,
+  categories, disciplines, repository, homepage, compiler, `template` and
+  `updated` from the index, plus `matches(_:)` for search.
+  `TypstUniverse.latestPackages(refresh:)`, `templates(refresh:)`,
+  `versions(of:)` and `thumbnailURL(for:small:)` for package browsers.
+- `TypstUniverse.project(fromTemplate:)` and `TypstTemplateProject`: the
+  files of a new project made from a template, as `typst init` makes them.
+  The template section is kept in the cache record, so this works offline.
+- `TypstUniverse.copy(_:into:)` embeds a package in a folder with the CLI
+  layout; `resolve(_:vendored:maximumRounds:progress:)` searches such folders
+  first. `TypstPackageCache.package(_:limits:)`, `downloadedPackages()` and
+  `packages(in:)` read and list packages.
+- `TypstUniverseError.notATemplate(_:)`.
+
+## 1.5.0 — 16 December 2026 (bridge `bridge-v1.5.0`)
 
 Adds heading outlines. Existing APIs are unchanged and source-compatible.
 
