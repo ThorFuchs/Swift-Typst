@@ -8,6 +8,7 @@ not updated when the code changes.
 
 | Document | Content |
 | --- | --- |
+| [API-REVIEW-2.0.md](API-REVIEW-2.0.md) | API review before 2.0.0 (German): findings, proposals and the owner's decisions per item. |
 | [PRODUCTION-STATUS.md](PRODUCTION-STATUS.md) | Validated scope, CI evidence and measurements (sizes, memory, speed) per release. |
 | [RELEASE-1.7.0.md](RELEASE-1.7.0.md) | Release guide and asset checksums for 1.7.0 / `bridge-v1.7.0` (one-click fixes, HTML export). |
 | [RELEASE-1.6.0.md](RELEASE-1.6.0.md) | Release guide and asset checksums for 1.6.0 / `bridge-v1.6.0` (SVG export, labels, Universe templates and package metadata). |
