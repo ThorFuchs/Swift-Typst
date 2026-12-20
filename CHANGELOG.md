@@ -3,6 +3,32 @@
 All notable changes to Swift-Typst. Versions refer to the Swift package; the
 prebuilt bridge is published under a matching `bridge-v…` release tag.
 
+## Unreleased
+
+Tooling and documentation only; the API, the bridge and Typst 0.15.1 are
+unchanged. This is step H1 of the [API review before 2.0](Documentation/API-REVIEW-2.0.md).
+
+### Added
+
+- Public API baseline: `Tools/API/api.py` records the public API of
+  `SwiftTypst` (521 lines) and `SwiftTypstUniverse` (127 lines) per platform
+  in `Documentation/API`. CI fails on any difference and on public
+  declarations without documentation of their parameters, result or errors.
+- `Scripts/doc-examples.py` compiles every Swift example of the README, the
+  DocC catalogs and the documentation comments against the public API; CI
+  runs it on Linux.
+- README section "Versioning and API stability": what major, minor and patch
+  versions may change, what the promise does not cover, and that
+  `SwiftTypstUniverse` stays experimental until 2.0.
+
+### Documentation
+
+- 77 documentation comments now name their parameters, results and errors.
+- Two DocC examples that did not compile are self-contained now
+  (`RepeatedCompilation`, `Packages`).
+- `TypstUniverse.vendoredPackage(_:in:limits:)` is documented as public by
+  accident; it becomes internal in 2.0.
+
 ## 1.7.0 (bridge `bridge-v1.7.0`)
 
 Adds one-click fixes for diagnostics and HTML export to sessions. Existing

@@ -11,15 +11,17 @@ them with ``TypstPackageArchive``, add them with ``TypstSession/setPackage(_:)``
 (or ``TypstProject/packages`` for one-shot compiles) and compile again:
 
 ```swift
-let session = try TypstSession(project)
-while true {
-    do {
-        return try session.compile()
-    } catch let error as TypstError where !error.missingPackages.isEmpty {
-        for spec in error.missingPackages {
-            let archive = try await fetchArchive(for: spec)   // your download or cache
-            let unpacked = try TypstPackageArchive.unpack(archive, expecting: spec)
-            try session.setPackage(unpacked.package)
+func compile(_ project: TypstProject) async throws -> TypstCompileResult {
+    let session = try TypstSession(project)
+    while true {
+        do {
+            return try session.compile()
+        } catch let error as TypstError where !error.missingPackages.isEmpty {
+            for spec in error.missingPackages {
+                let archive = try await fetchArchive(for: spec)   // your download or cache
+                let unpacked = try TypstPackageArchive.unpack(archive, expecting: spec)
+                try session.setPackage(unpacked.package)
+            }
         }
     }
 }

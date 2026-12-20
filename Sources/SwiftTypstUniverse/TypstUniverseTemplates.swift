@@ -12,6 +12,10 @@ public struct TypstTemplateProject: Sendable, Equatable {
     public let files: [String: Data]
 
     /// Creates a project.
+    /// - Parameters:
+    ///   - spec: The template package.
+    ///   - main: The main file, relative to the project folder.
+    ///   - files: Every file of the new project, keyed by relative path.
     public init(spec: TypstPackageSpec, main: String, files: [String: Data]) {
         self.spec = spec
         self.main = main
@@ -29,6 +33,7 @@ public struct TypstTemplateProject: Sendable, Equatable {
     /// before writing anything.
     /// - Throws: ``TypstUniverseError/cache(_:)`` naming the first file that
     ///   exists or can't be written.
+    /// - Parameter folder: The project folder.
     public func write(to folder: URL) throws {
         let manager = FileManager.default
         for path in files.keys.sorted() where manager.fileExists(atPath: folder.appendingPathComponent(path).path) {
@@ -76,6 +81,8 @@ public extension TypstUniverse {
     /// project with ``resolve(_:vendored:maximumRounds:progress:)``.
     /// - Throws: ``TypstUniverseError/notATemplate(_:)`` if the package has
     ///   no template, or any error of ``package(_:)``.
+    /// - Parameter spec: The template package.
+    /// - Returns: The new project's files.
     func project(fromTemplate spec: TypstPackageSpec) async throws -> TypstTemplateProject {
         let package = try await provide(spec, progress: nil).0
         var template = try cachedEntry(spec)?.template
@@ -93,7 +100,12 @@ public extension TypstUniverse {
     ///
     /// Packages a package imports are not copied; copy every package that
     /// ``resolve(_:vendored:maximumRounds:progress:)`` provided.
+    /// - Parameters:
+    ///   - spec: The package to copy.
+    ///   - root: The folder with the `<namespace>/<name>/<version>/` layout.
     /// - Returns: The package's folder.
+    /// - Throws: Any error of ``package(_:)``, or ``TypstUniverseError/cache(_:)``
+    ///   if the files can't be written.
     @discardableResult
     func copy(_ spec: TypstPackageSpec, into root: URL) async throws -> URL {
         let destination = root.appendingPathComponent(spec.namespace, isDirectory: true)
@@ -121,6 +133,16 @@ public extension TypstUniverse {
     }
 
     /// A package from the first vendored folder that has it.
+    ///
+    /// Used by ``resolve(_:vendored:maximumRounds:progress:)``; public by accident
+    /// in 1.6.0 and kept until 2.0.
+    /// - Parameters:
+    ///   - spec: The package to look for.
+    ///   - folders: Folders with the `<namespace>/<name>/<version>/` layout, in order.
+    ///   - limits: Bounds for the package's files and bytes.
+    /// - Returns: The package, or `nil` if no folder has it.
+    /// - Throws: ``TypstUniverseError/cache(_:)`` or ``TypstUniverseError/tooLarge(_:)``
+    ///   if a folder that has it can't be read.
     static func vendoredPackage(_ spec: TypstPackageSpec, in folders: [URL], limits: TypstPackageArchive.Limits) throws -> TypstPackage? {
         for folder in folders {
             if let package = try TypstPackageCache(directory: folder).package(spec, limits: limits) { return package }

@@ -67,6 +67,12 @@ jobs:
         run: swift test
       - name: Test separate SwiftPM consumer
         run: swift run --package-path Tests/Consumer Consumer
+      - name: Public API baseline
+        if: matrix.triple == 'x86_64-unknown-linux-gnu'
+        run: python3 Tools/API/api.py
+      - name: Swift examples of the documentation compile
+        if: matrix.triple == 'x86_64-unknown-linux-gnu'
+        run: python3 Scripts/doc-examples.py
       - name: Record bridge and release consumer sizes
         run: sh Scripts/report-sizes.sh '${{ matrix.triple }}'
       - name: Exercise repeated, concurrent and distinct-revision compiles
@@ -113,6 +119,8 @@ jobs:
           sh Scripts/report-sizes.sh arm64-apple-macosx
           swift build --package-path Tests/Consumer -c release --arch x86_64
           sh Scripts/report-sizes.sh x86_64-apple-macosx "$(swift build --package-path Tests/Consumer -c release --arch x86_64 --show-bin-path)/Consumer"
+      - name: Public API baseline
+        run: python3 Tools/API/api.py
       - name: Package both variants
         run: python3 Scripts/package-artifact.py .build/CTypstBridge.zip --require arm64-apple-macosx --require x86_64-apple-macosx
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

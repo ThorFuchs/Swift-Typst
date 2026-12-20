@@ -11,15 +11,18 @@ braucht also 2.0.0. Weil zwei Apps die API schon nutzen (TypstDocs und MarkDocs 
 1.8.0 bringt die neuen Namen neben den alten, die alten werden `@available(*, deprecated, renamed:)`.
 Beide Apps ziehen in 1.8 um, 2.0.0 entfernt dann nur noch.
 
-**Status: offen.** Bitte je Zeile entscheiden: Übernehmen, Ändern oder Lassen. Die Spalte
-„Empfehlung" ist mein Vorschlag. Zeilen mit „Deine Wahl" haben keine klare technische Antwort.
+**Status: entschieden am 20.12.2026.** Alle Empfehlungen werden so übernommen („alles wie
+empfohlen"). Bei den drei Punkten ohne eindeutige Empfehlung gilt: A2 `hover` (einheitlich mit
+Swift-Highlight, Swift-LSP und Math-Engine), D2 statische Einstellung, F1 stabil ab 2.0. B7 kam
+bei der ersten API-Baseline dazu. H1 ist mit der Baseline, dem Beispiel-Check und den
+Stabilitätsregeln im README umgesetzt.
 
 ## A. Namen
 
 | # | Befund | Vorschlag | Empfehlung |
 |---|---|---|---|
 | A1 | `jump(page:x:y:)` und `documentPositions(in:at:)` sind die zwei Richtungen derselben Funktion (Vorschau → Quelle, Quelle → Vorschau). „Document" ist mehrdeutig: Quelle oder Layout? | `documentPositions(in:at:)` → `previewPositions(in:at:)`. `jump(page:x:y:)` bleibt, Doku nennt die Richtung. | Übernehmen. |
-| A2 | `tooltip(in:at:side:)` und `TypstTooltip` heißen wie in `typst-ide`. Swift-Highlight, Swift-LSP und Math-Engines LanguageService sagen „hover". | `hover(in:at:side:)`, `TypstHover`. | Deine Wahl: Upstream-Nähe gegen Einheitlichkeit mit den eigenen Paketen. |
+| A2 | `tooltip(in:at:side:)` und `TypstTooltip` heißen wie in `typst-ide`. Swift-Highlight, Swift-LSP und Math-Engines LanguageService sagen „hover". | `hover(in:at:side:)`, `TypstHover`. | Übernehmen (entschieden; Upstream-Nähe wog weniger als Einheitlichkeit mit den eigenen Paketen). |
 | A3 | `TypstFontSet(data:)` nimmt ein Array von Font-Dateien; das Label `data` sagt nicht, was drin ist. | `TypstFontSet(fonts:)`. | Übernehmen. |
 | A4 | `TypstCompletions.from` ist der UTF-8-Beginn des zu ersetzenden Texts. `from` ist ohne Doku nicht verständlich. | Mit C1 zu `replacementRange: Range<Int>`. | Übernehmen. |
 | A5 | `TypstPackageArchive.Error` überdeckt innerhalb des Namensraums `Swift.Error`. | Entfällt mit E1 (Archivfehler werden Codes von `TypstError`). | Übernehmen. |
@@ -35,6 +38,7 @@ Beide Apps ziehen in 1.8 um, 2.0.0 entfernt dann nur noch.
 | B4 | `TypstProject` hat `fonts: [Data]` und `fontSet: TypstFontSet?`, dazu zwei Initialisierer mit demselben Label `fonts:` und verschiedenen Typen. Rohe Fonts werden bei jedem Compile neu geparst; die Doku rät selbst zu `fontSet`. | Eine Eigenschaft `fonts: TypstFontSet?`; rohe Dateien über `TypstFontSet(fonts:)`. Ein Initialisierer. | Übernehmen. TypstDocs: eine Stelle. |
 | B5 | `TypstPackage.name` ist ein `String`, `spec` ein berechnetes `try?`-Optional, `init(spec:files:)` eine Erweiterung. Ein falscher Name fällt erst beim Compile auf. | `spec: TypstPackageSpec` gespeichert, `name` und `init(name:files:)` entfallen. | Übernehmen. |
 | B6 | `TypstResolution` hat öffentliche `var`s mit Defaults; Nutzer lesen das Ergebnis nur. | `let` und interner Initialisierer. `rounds` bleibt für Diagnose. | Übernehmen. |
+| B7 | `TypstUniverse.vendoredPackage(_:in:limits:)` ist öffentlich, weil es in einer `public extension` steht; gemeint war es als Hilfe für `resolve`. | 2.0: intern. Bis dahin dokumentiert und in der Baseline. | Übernehmen. |
 
 ## C. Typen und Konsistenz
 
@@ -54,7 +58,7 @@ Beide Apps ziehen in 1.8 um, 2.0.0 entfernt dann nur noch.
 | # | Befund | Vorschlag | Empfehlung |
 |---|---|---|---|
 | D1 | `TypstSession.init` nimmt `TypstCompileOptions`, nutzt aber nur Inputs, Uhr und Grenzen. PDF-Einstellungen, Labels, Cache und Abbruch werden still ignoriert, und `compile(options:)` wirft, wenn `inputs` abweicht. | `inputs` wandert in `TypstProject` (es ist, wie die Dateien, Teil dessen, was das Dokument sieht). Der Session-Init nimmt nur noch `limits:`; die Uhr setzt `setClock`. Später möglich: `setInputs`. | Übernehmen. |
-| D2 | `cacheRetention` ist eine Option pro Compile, wirkt aber auf den prozessweiten Cache aller Compiler und Sessions. | Statische Einstellung `TypstCompiler.cacheRetention` plus `TypstCompiler.evictCache(keeping:)`. | Deine Wahl: ehrlicher, aber globaler Zustand. |
+| D2 | `cacheRetention` ist eine Option pro Compile, wirkt aber auf den prozessweiten Cache aller Compiler und Sessions. | Statische Einstellung `TypstCompiler.cacheRetention` plus `TypstCompiler.evictCache(keeping:)`. | Übernehmen (entschieden). |
 | D3 | PDF gibt es am Compiler und an der Session, SVG und HTML nur an der Session, PNG gar nicht. | Ein Ausgabetyp `TypstOutput` (erweiterbarer Struct mit `.pdf(_:)`, `.svg(pages:merged:gap:)`, `.html(pretty:)`), `compile(_:output:options:)` am Compiler und `export(_:)` an der Session. PNG kommt als weitere Ausgabe, sobald `typst-render` freigegeben ist (G9). | Übernehmen; die genaue Form klärt die Umsetzung. |
 
 ## E. Fehler
@@ -68,7 +72,7 @@ Beide Apps ziehen in 1.8 um, 2.0.0 entfernt dann nur noch.
 
 | # | Befund | Vorschlag | Empfehlung |
 |---|---|---|---|
-| F1 | `Package.swift` nennt das Produkt „experimental in 1.4.0", README und CHANGELOG sagen nichts dazu. TypstDocs liefert es aus. | Ab 2.0 stabil und in der Baseline. | Deine Wahl; ich empfehle stabil. |
+| F1 | `Package.swift` nennt das Produkt „experimental in 1.4.0", README und CHANGELOG sagen nichts dazu. TypstDocs liefert es aus. | Ab 2.0 stabil. Bis dahin steht es schon in der Baseline, damit jede Änderung sichtbar ist. | Übernehmen (entschieden). |
 | F2 | `latestVersion(of:)` und `versions(of:)` nehmen einen nackten Namen, der Namensraum `@preview` ist implizit. | So lassen, in der Doku nennen. | So lassen. |
 | F3 | `resolve(_:)` kompiliert die Session bis zu 16-mal ohne Export. | So lassen, Kosten in der Doku nennen. | So lassen. |
 

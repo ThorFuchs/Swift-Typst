@@ -55,6 +55,8 @@ public struct TypstPageRange: Sendable, Equatable, Codable {
     }
 
     /// Selects one page using a one-based page number.
+    /// - Parameter number: The one-based page number.
+    /// - Returns: A range from that page to that page.
     public static func page(_ number: Int) -> Self { .init(start: number, end: number) }
 }
 

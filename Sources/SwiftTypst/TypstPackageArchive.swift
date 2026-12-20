@@ -28,6 +28,10 @@ public enum TypstPackageArchive {
         public static let `default` = Limits(maximumFiles: 4096, maximumBytes: 128 << 20, maximumRatio: 100)
 
         /// Creates limits.
+        /// - Parameters:
+        ///   - maximumFiles: Maximum number of files.
+        ///   - maximumBytes: Maximum unpacked bytes.
+        ///   - maximumRatio: Maximum ratio of unpacked to packed bytes.
         public init(maximumFiles: Int, maximumBytes: Int, maximumRatio: Int) {
             self.maximumFiles = maximumFiles
             self.maximumBytes = maximumBytes
@@ -123,6 +127,10 @@ public enum TypstPackageArchive {
         public let thumbnail: String?
 
         /// Creates a template section.
+        /// - Parameters:
+        ///   - path: The template folder, relative to the package root.
+        ///   - entrypoint: The main file of a new project, relative to `path`.
+        ///   - thumbnail: The preview image, relative to the package root.
         public init(path: String, entrypoint: String, thumbnail: String? = nil) {
             self.path = path
             self.entrypoint = entrypoint
@@ -147,6 +155,7 @@ public enum TypstPackageArchive {
     ///   - archive: The `.tar.gz` bytes.
     ///   - spec: The package the archive must contain.
     ///   - limits: Bounds for files and bytes.
+    /// - Returns: The package, its manifest, its checksum and any template section.
     /// - Throws: ``Error`` if the archive is rejected, ``TypstError`` if the bridge fails.
     public static func unpack(_ archive: Data, expecting spec: TypstPackageSpec, limits: Limits = .default) throws -> Unpacked {
         guard limits.maximumFiles >= 0, limits.maximumBytes >= 0, limits.maximumRatio >= 0 else {

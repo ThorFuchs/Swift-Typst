@@ -5,8 +5,12 @@ public struct TypstFix: Sendable, Equatable, Decodable {
     /// What a fix does. Apps can localize ``TypstFix/title`` by kind; new
     /// kinds may appear in later releases, so handle unknown ones.
     public struct Kind: RawRepresentable, Sendable, Hashable, Decodable {
+        /// The kind's stable string, such as `"spelling"`.
         public let rawValue: String
+        /// Creates a kind from its string.
+        /// - Parameter rawValue: The kind's stable string.
         public init(rawValue: String) { self.rawValue = rawValue }
+        /// Decodes a kind from its string.
         public init(from decoder: any Decoder) throws {
             rawValue = try decoder.singleValueContainer().decode(String.self)
         }
@@ -53,6 +57,12 @@ public struct TypstFix: Sendable, Equatable, Decodable {
         /// The replacement text.
         public let text: String
 
+        /// Creates an edit.
+        /// - Parameters:
+        ///   - path: The virtual source path.
+        ///   - start: The inclusive UTF-8 byte offset.
+        ///   - end: The exclusive UTF-8 byte offset.
+        ///   - text: The replacement text.
         public init(path: String, start: Int, end: Int, text: String) {
             self.path = path
             self.start = start

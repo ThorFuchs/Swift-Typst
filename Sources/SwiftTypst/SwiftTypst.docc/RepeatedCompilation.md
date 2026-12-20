@@ -55,6 +55,12 @@ A paragraph produced from the Markdown block at bytes 340..<512.
 ```swift
 struct SourceBlock: Decodable { let id: String; let start: Int; let end: Int }
 
+let source = """
+#metadata((id: "b12", start: 340, end: 512)) <vm-src>
+A paragraph produced from the Markdown block at bytes 340..<512.
+"""
+let project = TypstProject(main: "main.typ", files: ["main.typ": .text(source)])
+var index: [(block: SourceBlock, page: Int, x: Double, y: Double)] = []
 let result = try TypstCompiler().compile(project, options: .init(labels: ["vm-src"]))
 for position in result.positions {
     let block = try position.decodeValue(as: SourceBlock.self)
