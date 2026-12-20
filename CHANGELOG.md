@@ -16,7 +16,7 @@ unchanged. This is step H1 of the [API review before 2.0](Documentation/API-REVI
   declarations without documentation of their parameters, result or errors.
 - `Scripts/doc-examples.py` compiles every Swift example of the README, the
   DocC catalogs and the documentation comments against the public API; CI
-  runs it on Linux.
+  runs it on Linux. `Tests/test_api_tools.py` covers both tools.
 - README section "Versioning and API stability": what major, minor and patch
   versions may change, what the promise does not cover, and that
   `SwiftTypstUniverse` stays experimental until 2.0.
