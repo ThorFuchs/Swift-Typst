@@ -8,7 +8,7 @@ In your Swift package manifest, add the dependency:
 
 <!-- doc-examples: skip -->
 ```swift
-.package(url: "https://github.com/ThorFuchs/Swift-Typst.git", from: "1.7.0")
+.package(url: "https://github.com/ThorFuchs/Swift-Typst.git", from: "1.8.0")
 ```
 
 Add the `SwiftTypst` product to your target's dependencies. The binary bridge
