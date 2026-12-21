@@ -203,3 +203,8 @@ below, not a silent inheritance. It is recorded as the accepted
   `CTypstBridge-portable.zip`
   `dc36047675c7e4e2bd0a707dfdb64b71047f0e2f7a56e66892d19586aaa0faa8`; see
   [RELEASE-1.7.0.md](RELEASE-1.7.0.md).
+
+- SwiftPM release version `1.8.0`, tag `v1.8.0`, same lockfile and the same
+  two `bridge-v1.7.0` assets with the checksums above: 1.8.0 changes only
+  Swift code and publishes no bridge release; see
+  [RELEASE-1.8.0.md](RELEASE-1.8.0.md).

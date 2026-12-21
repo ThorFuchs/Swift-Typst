@@ -3,13 +3,14 @@
 All notable changes to Swift-Typst. Versions refer to the Swift package; the
 prebuilt bridge is published under a matching `bridge-v…` release tag.
 
-## Unreleased (planned 1.8.0)
+## 1.8.0 (bridge `bridge-v1.7.0`, unchanged)
 
 Steps H1 and H2 of the [API review before 2.0](Documentation/API-REVIEW-2.0.md):
 tooling, and the new names and types beside the old ones. Everything is
 additive and source-compatible; old names are deprecated and stay until 2.0.
-Swift only: the bridge, its C API and Typst 0.15.1 are unchanged, so the
-release can keep the `bridge-v1.7.0` assets.
+Swift only: the bridge, its C API, `Rust/Cargo.lock` and Typst 0.15.1 are
+unchanged, so 1.8.0 uses the `bridge-v1.7.0` assets and has no bridge release
+of its own.
 
 ### Added (API)
 
