@@ -50,6 +50,10 @@ public struct TypstUniversePackageInfo: Sendable, Hashable {
     public var updated: Date?
 
     /// Creates an entry.
+    /// - Parameters:
+    ///   - spec: The package and version.
+    ///   - description: A short description.
+    ///   - license: The SPDX license expression.
     public init(spec: TypstPackageSpec, description: String? = nil, license: String? = nil) {
         self.spec = spec
         self.description = description
@@ -64,6 +68,8 @@ public struct TypstUniversePackageInfo: Sendable, Hashable {
 
     /// Whether every word of a search appears in the name, description,
     /// keywords, categories, disciplines or authors, ignoring case and accents.
+    /// - Parameter search: The words to look for; an empty search matches everything.
+    /// - Returns: Whether every word was found.
     public func matches(_ search: String) -> Bool {
         let words = search.split(whereSeparator: \.isWhitespace)
         guard !words.isEmpty else { return true }
@@ -174,6 +180,7 @@ public actor TypstUniverse {
     #endif
 
     /// Sets the network policy.
+    /// - Parameter policy: The new policy, used from the next request on.
     public func setPolicy(_ policy: TypstUniversePolicy) { self.policy = policy }
 
     // MARK: Resolving sessions
@@ -195,6 +202,9 @@ public actor TypstUniverse {
     ///     packages are not checked against or added to the ``lock``.
     ///   - maximumRounds: The most compiles to run.
     ///   - progress: Called for every event.
+    /// - Returns: Which packages came from the network or the cache, and which
+    ///   could not be provided and why.
+    /// - Throws: `CancellationError` if the task is cancelled.
     public func resolve(
         _ session: TypstSession,
         vendored: [URL] = [],
@@ -243,6 +253,8 @@ public actor TypstUniverse {
     // MARK: Packages
 
     /// Provides one package from the cache or by downloading it.
+    /// - Parameter spec: The package to provide.
+    /// - Returns: The package's files.
     /// - Throws: ``TypstUniverseError`` or `CancellationError`.
     public func package(_ spec: TypstPackageSpec) async throws -> TypstPackage {
         try await provide(spec, progress: nil).0
@@ -330,6 +342,8 @@ public actor TypstUniverse {
     /// ``policy``; `refresh` forces a check. Without network the cached copy
     /// is used. Entries this version can't read are skipped, because the
     /// index format is not stable upstream.
+    /// - Parameter refresh: Whether to check for a newer index even if the cached one is recent.
+    /// - Returns: Every version of every package.
     /// - Throws: A ``TypstUniverseError`` only when no copy is available at all.
     public func index(refresh: Bool = false) async throws -> [TypstUniversePackageInfo] {
         if let index, !refresh { return index }
@@ -364,6 +378,8 @@ public actor TypstUniverse {
     }
 
     /// The newest version of a `@preview` package in the index.
+    /// - Parameter name: The package name, without namespace or version.
+    /// - Returns: The newest version.
     /// - Throws: ``TypstUniverseError/notFound(_:)`` if the index doesn't list it.
     public func latestVersion(of name: String) async throws -> TypstPackageVersion {
         let versions = try await index().filter { $0.spec.name == name }.map(\.spec.version)
@@ -374,21 +390,33 @@ public actor TypstUniverse {
     }
 
     /// The index as entries for `TypstSession.setPackageIndex(_:)`.
+    /// - Parameter refresh: Whether to check for a newer index even if the cached one is recent.
+    /// - Returns: One entry per version.
+    /// - Throws: A ``TypstUniverseError`` only when no copy of the index is available.
     public func completionIndex(refresh: Bool = false) async throws -> [TypstPackageIndexEntry] {
         try await index(refresh: refresh).map(\.indexEntry)
     }
 
     /// The newest version of every package in the index, sorted by name.
+    /// - Parameter refresh: Whether to check for a newer index even if the cached one is recent.
+    /// - Returns: One entry per package.
+    /// - Throws: A ``TypstUniverseError`` only when no copy of the index is available.
     public func latestPackages(refresh: Bool = false) async throws -> [TypstUniversePackageInfo] {
         Self.latest(of: try await index(refresh: refresh))
     }
 
     /// The newest version of every template package, sorted by name.
+    /// - Parameter refresh: Whether to check for a newer index even if the cached one is recent.
+    /// - Returns: One entry per template package.
+    /// - Throws: A ``TypstUniverseError`` only when no copy of the index is available.
     public func templates(refresh: Bool = false) async throws -> [TypstUniversePackageInfo] {
         try await latestPackages(refresh: refresh).filter(\.isTemplate)
     }
 
     /// Every version of a package in the index, newest first.
+    /// - Parameter name: The package name, without namespace or version.
+    /// - Returns: One entry per version; empty if the index doesn't list the package.
+    /// - Throws: A ``TypstUniverseError`` only when no copy of the index is available.
     public func versions(of name: String) async throws -> [TypstUniversePackageInfo] {
         try await index().filter { $0.spec.name == name }.sorted { $0.spec.version > $1.spec.version }
     }
@@ -408,6 +436,7 @@ public actor TypstUniverse {
     /// - Parameters:
     ///   - spec: The template package.
     ///   - small: The miniature instead of the full-size image.
+    /// - Returns: The image's address.
     public nonisolated func thumbnailURL(for spec: TypstPackageSpec, small: Bool = true) -> URL {
         registry.appendingPathComponent(spec.namespace).appendingPathComponent("thumbnails")
             .appendingPathComponent("\(spec.name)-\(spec.version)\(small ? "-small" : "").webp")

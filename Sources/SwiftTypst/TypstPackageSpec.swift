@@ -10,6 +10,10 @@ public struct TypstPackageVersion: Sendable, Hashable, Comparable, Codable, Cust
     public var patch: UInt32
 
     /// Creates a version from its parts.
+    /// - Parameters:
+    ///   - major: The major version.
+    ///   - minor: The minor version.
+    ///   - patch: The patch version.
     public init(major: UInt32, minor: UInt32, patch: UInt32) {
         self.major = major
         self.minor = minor
@@ -17,6 +21,7 @@ public struct TypstPackageVersion: Sendable, Hashable, Comparable, Codable, Cust
     }
 
     /// Parses `major.minor.patch`.
+    /// - Parameter string: The version, such as `"1.2.0"`.
     /// - Throws: ``TypstError/Code/invalidRequest`` for any other form.
     public init(_ string: String) throws {
         let parts = string.split(separator: ".", omittingEmptySubsequences: false)
@@ -62,6 +67,10 @@ public struct TypstPackageSpec: Sendable, Hashable, Comparable, Codable, CustomS
     public var version: TypstPackageVersion
 
     /// Creates a spec from its parts.
+    /// - Parameters:
+    ///   - namespace: The namespace, such as `preview`.
+    ///   - name: The package name.
+    ///   - version: The exact version.
     /// - Throws: ``TypstError/Code/invalidRequest`` if the namespace or name
     ///   is not a Typst identifier.
     public init(namespace: String, name: String, version: TypstPackageVersion) throws {
@@ -73,6 +82,7 @@ public struct TypstPackageSpec: Sendable, Hashable, Comparable, Codable, CustomS
     }
 
     /// Parses `@namespace/name:major.minor.patch`.
+    /// - Parameter string: The spec, such as `"@preview/cetz:0.4.2"`.
     /// - Throws: ``TypstError/Code/invalidRequest`` for any other form.
     public init(_ string: String) throws {
         guard string.hasPrefix("@"), let slash = string.firstIndex(of: "/"), let colon = string.lastIndex(of: ":"), slash < colon else {
@@ -121,6 +131,9 @@ public struct TypstPackageIndexEntry: Sendable, Hashable {
     public var description: String?
 
     /// Creates an index entry.
+    /// - Parameters:
+    ///   - spec: The package and version.
+    ///   - description: A short description shown next to the completion.
     public init(spec: TypstPackageSpec, description: String? = nil) {
         self.spec = spec
         self.description = description
@@ -129,6 +142,9 @@ public struct TypstPackageIndexEntry: Sendable, Hashable {
 
 extension TypstPackage {
     /// Creates a package for a parsed spec.
+    /// - Parameters:
+    ///   - spec: The package identity.
+    ///   - files: The package files keyed by relative path.
     public init(spec: TypstPackageSpec, files: [String: TypstFile]) {
         self.init(name: spec.description, files: files)
     }

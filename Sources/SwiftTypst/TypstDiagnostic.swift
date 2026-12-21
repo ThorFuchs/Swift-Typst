@@ -65,6 +65,7 @@ public struct TypstError: Error, Sendable, CustomStringConvertible {
         /// The code's string representation.
         public let rawValue: String
         /// Creates a code from its string representation.
+        /// - Parameter rawValue: The code's string representation.
         public init(rawValue: String) { self.rawValue = rawValue }
         /// The wrapper could not accept the request.
         public static let invalidRequest = Self(rawValue: "invalidRequest")

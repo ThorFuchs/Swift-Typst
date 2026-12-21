@@ -6,6 +6,7 @@ Add Swift-Typst to a package and compile a document to PDF.
 
 In your Swift package manifest, add the dependency:
 
+<!-- doc-examples: skip -->
 ```swift
 .package(url: "https://github.com/ThorFuchs/Swift-Typst.git", from: "1.7.0")
 ```
@@ -14,6 +15,7 @@ Add the `SwiftTypst` product to your target's dependencies. The binary bridge
 is delivered by SwiftPM; supported consumers don't need Rust or custom linker
 flags. On a Mac, Xcode and SwiftPM download only the macOS and iOS variants.
 
+<!-- doc-examples: skip -->
 ```swift
 .product(name: "SwiftTypst", package: "Swift-Typst")
 ```

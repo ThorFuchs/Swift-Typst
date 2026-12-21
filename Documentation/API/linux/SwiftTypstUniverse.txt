@@ -1,0 +1,127 @@
+TypstHTTPResponse.data: var data: Data
+TypstHTTPResponse.etag: var etag: String?
+TypstHTTPResponse.init(status:data:etag:): init(status: Int, data: Data, etag: String? = nil)
+TypstHTTPResponse.status: var status: Int
+TypstHTTPResponse: conforms to Swift.Sendable
+TypstHTTPResponse: struct TypstHTTPResponse
+TypstPackageCache.default: static var `default`: TypstPackageCache { get }
+TypstPackageCache.directory: let directory: URL
+TypstPackageCache.downloadedPackages(): func downloadedPackages() -> [TypstPackageSpec]
+TypstPackageCache.init(directory:localDirectory:): init(directory: URL, localDirectory: URL? = nil)
+TypstPackageCache.localDirectory: let localDirectory: URL?
+TypstPackageCache.package(_:limits:): func package(_ spec: TypstPackageSpec, limits: TypstPackageArchive.Limits = .default) throws -> TypstPackage?
+TypstPackageCache.packages(in:): static func packages(in root: URL) -> [TypstPackageSpec]
+TypstPackageCache.remove(_:): func remove(_ spec: TypstPackageSpec) throws
+TypstPackageCache: conforms to Swift.Sendable
+TypstPackageCache: struct TypstPackageCache
+TypstPackageLock.digests: var digests: [TypstPackageSpec : String]
+TypstPackageLock.encode(to:): func encode(to encoder: any Encoder) throws
+TypstPackageLock.init(digests:): init(digests: [TypstPackageSpec : String] = [:])
+TypstPackageLock.init(from:): init(from decoder: any Decoder) throws
+TypstPackageLock.jsonData(): func jsonData() throws -> Data
+TypstPackageLock: conforms to Swift.Decodable
+TypstPackageLock: conforms to Swift.Encodable
+TypstPackageLock: conforms to Swift.Equatable
+TypstPackageLock: conforms to Swift.Hashable
+TypstPackageLock: conforms to Swift.Sendable
+TypstPackageLock: struct TypstPackageLock
+TypstResolution.downloaded: var downloaded: [TypstPackageSpec]
+TypstResolution.fromCache: var fromCache: [TypstPackageSpec]
+TypstResolution.isComplete: var isComplete: Bool { get }
+TypstResolution.rounds: var rounds: Int
+TypstResolution.stoppedEarly: var stoppedEarly: Bool
+TypstResolution.unresolved: var unresolved: [TypstPackageSpec : TypstUniverseError]
+TypstResolution: conforms to Swift.Equatable
+TypstResolution: conforms to Swift.Sendable
+TypstResolution: struct TypstResolution
+TypstTemplateProject.files: let files: [String : Data]
+TypstTemplateProject.init(spec:main:files:): init(spec: TypstPackageSpec, main: String, files: [String : Data])
+TypstTemplateProject.main: let main: String
+TypstTemplateProject.spec: let spec: TypstPackageSpec
+TypstTemplateProject.typstProject: var typstProject: TypstProject { get }
+TypstTemplateProject.write(to:): func write(to folder: URL) throws
+TypstTemplateProject: conforms to Swift.Equatable
+TypstTemplateProject: conforms to Swift.Sendable
+TypstTemplateProject: struct TypstTemplateProject
+TypstUniverse.cache: nonisolated let cache: TypstPackageCache
+TypstUniverse.completionIndex(refresh:): func completionIndex(refresh: Bool = false) async throws -> [TypstPackageIndexEntry]
+TypstUniverse.copy(_:into:): @discardableResult func copy(_ spec: TypstPackageSpec, into root: URL) async throws -> URL
+TypstUniverse.index(refresh:): func index(refresh: Bool = false) async throws -> [TypstUniversePackageInfo]
+TypstUniverse.init(cache:policy:lock:): convenience init(cache: TypstPackageCache = .default, policy: TypstUniversePolicy = .online, lock: TypstPackageLock = .init())
+TypstUniverse.init(cache:transport:policy:lock:registry:limits:maximumDownloadBytes:): init(cache: TypstPackageCache = .default, transport: any TypstUniverseTransport, policy: TypstUniversePolicy = .online, lock: TypstPackageLock = .init(), registry: URL = URL(string: "https://packages.typst.org")!, limits: TypstPackageArchive.Limits = .default, maximumDownloadBytes: Int = 32 << 20)
+TypstUniverse.latestPackages(refresh:): func latestPackages(refresh: Bool = false) async throws -> [TypstUniversePackageInfo]
+TypstUniverse.latestVersion(of:): func latestVersion(of name: String) async throws -> TypstPackageVersion
+TypstUniverse.limits: nonisolated let limits: TypstPackageArchive.Limits
+TypstUniverse.lock: var lock: TypstPackageLock { get }
+TypstUniverse.maximumDownloadBytes: nonisolated let maximumDownloadBytes: Int
+TypstUniverse.package(_:): func package(_ spec: TypstPackageSpec) async throws -> TypstPackage
+TypstUniverse.policy: var policy: TypstUniversePolicy
+TypstUniverse.project(fromTemplate:): func project(fromTemplate spec: TypstPackageSpec) async throws -> TypstTemplateProject
+TypstUniverse.registry: nonisolated let registry: URL
+TypstUniverse.resolve(_:vendored:maximumRounds:progress:): func resolve(_ session: TypstSession, vendored: [URL] = [], maximumRounds: Int = 16, progress: (@Sendable (TypstUniverseEvent) -> Void)? = nil) async throws -> TypstResolution
+TypstUniverse.setPolicy(_:): func setPolicy(_ policy: TypstUniversePolicy)
+TypstUniverse.templates(refresh:): func templates(refresh: Bool = false) async throws -> [TypstUniversePackageInfo]
+TypstUniverse.thumbnailURL(for:small:): nonisolated func thumbnailURL(for spec: TypstPackageSpec, small: Bool = true) -> URL
+TypstUniverse.vendoredPackage(_:in:limits:): static func vendoredPackage(_ spec: TypstPackageSpec, in folders: [URL], limits: TypstPackageArchive.Limits) throws -> TypstPackage?
+TypstUniverse.versions(of:): func versions(of name: String) async throws -> [TypstUniversePackageInfo]
+TypstUniverse: actor TypstUniverse
+TypstUniverse: conforms to Swift.Sendable
+TypstUniverse: conforms to _Concurrency.Actor
+TypstUniverseError.cache(_:): case cache(String)
+TypstUniverseError.checksumMismatch(_:expected:actual:): case checksumMismatch(TypstPackageSpec, expected: String, actual: String)
+TypstUniverseError.description: var description: String { get }
+TypstUniverseError.incompatibleCompiler(_:_:): case incompatibleCompiler(TypstPackageSpec, String)
+TypstUniverseError.invalidArchive(_:): case invalidArchive(TypstPackageArchive.Error)
+TypstUniverseError.network(_:): case network(String)
+TypstUniverseError.notATemplate(_:): case notATemplate(TypstPackageSpec)
+TypstUniverseError.notFound(_:): case notFound(TypstPackageSpec)
+TypstUniverseError.offline(_:): case offline(TypstPackageSpec)
+TypstUniverseError.tooLarge(_:): case tooLarge(String)
+TypstUniverseError.unsupportedNamespace(_:): case unsupportedNamespace(TypstPackageSpec)
+TypstUniverseError.versionNotFound(_:latest:): case versionNotFound(TypstPackageSpec, latest: TypstPackageVersion)
+TypstUniverseError: conforms to Swift.CustomStringConvertible
+TypstUniverseError: conforms to Swift.Equatable
+TypstUniverseError: conforms to Swift.Error
+TypstUniverseError: conforms to Swift.Sendable
+TypstUniverseError: enum TypstUniverseError
+TypstUniverseEvent.downloading(_:): case downloading(TypstPackageSpec)
+TypstUniverseEvent.failed(_:_:): case failed(TypstPackageSpec, TypstUniverseError)
+TypstUniverseEvent.loaded(_:fromCache:): case loaded(TypstPackageSpec, fromCache: Bool)
+TypstUniverseEvent.missing(_:): case missing([TypstPackageSpec])
+TypstUniverseEvent: conforms to Swift.Equatable
+TypstUniverseEvent: conforms to Swift.Sendable
+TypstUniverseEvent: enum TypstUniverseEvent
+TypstUniversePackageInfo.authors: var authors: [String]
+TypstUniversePackageInfo.categories: var categories: [String]
+TypstUniversePackageInfo.compiler: var compiler: String?
+TypstUniversePackageInfo.description: let description: String?
+TypstUniversePackageInfo.disciplines: var disciplines: [String]
+TypstUniversePackageInfo.homepage: var homepage: String?
+TypstUniversePackageInfo.indexEntry: var indexEntry: TypstPackageIndexEntry { get }
+TypstUniversePackageInfo.init(spec:description:license:): init(spec: TypstPackageSpec, description: String? = nil, license: String? = nil)
+TypstUniversePackageInfo.isTemplate: var isTemplate: Bool { get }
+TypstUniversePackageInfo.keywords: var keywords: [String]
+TypstUniversePackageInfo.license: let license: String?
+TypstUniversePackageInfo.matches(_:): func matches(_ search: String) -> Bool
+TypstUniversePackageInfo.repository: var repository: String?
+TypstUniversePackageInfo.spec: let spec: TypstPackageSpec
+TypstUniversePackageInfo.template: var template: TypstPackageArchive.Template?
+TypstUniversePackageInfo.updated: var updated: Date?
+TypstUniversePackageInfo: conforms to Swift.Equatable
+TypstUniversePackageInfo: conforms to Swift.Hashable
+TypstUniversePackageInfo: conforms to Swift.Sendable
+TypstUniversePackageInfo: struct TypstUniversePackageInfo
+TypstUniversePolicy.cacheOnly: case cacheOnly
+TypstUniversePolicy.online: case online
+TypstUniversePolicy.preferCache(maximumIndexAge:): case preferCache(maximumIndexAge: Duration)
+TypstUniversePolicy: conforms to Swift.Equatable
+TypstUniversePolicy: conforms to Swift.Sendable
+TypstUniversePolicy: enum TypstUniversePolicy
+TypstUniverseTransport.get(_:ifNoneMatch:maximumBytes:): func get(_ url: URL, ifNoneMatch: String?, maximumBytes: Int) async throws -> TypstHTTPResponse
+TypstUniverseTransport: conforms to Swift.Sendable
+TypstUniverseTransport: protocol TypstUniverseTransport : Sendable
+URLSessionTransport.get(_:ifNoneMatch:maximumBytes:): func get(_ url: URL, ifNoneMatch: String?, maximumBytes: Int) async throws -> TypstHTTPResponse
+URLSessionTransport.init(session:timeout:): init(session: URLSession = .shared, timeout: TimeInterval = 15)
+URLSessionTransport: conforms to Swift.Sendable
+URLSessionTransport: conforms to TypstUniverseTransport
+URLSessionTransport: struct URLSessionTransport

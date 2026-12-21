@@ -15,6 +15,7 @@ public struct TypstPackageLock: Sendable, Hashable, Codable {
     public var digests: [TypstPackageSpec: String]
 
     /// Creates a lock.
+    /// - Parameter digests: The lowercase hex SHA-256 of each package's archive.
     public init(digests: [TypstPackageSpec: String] = [:]) {
         self.digests = digests
     }
@@ -39,6 +40,8 @@ public struct TypstPackageLock: Sendable, Hashable, Codable {
     }
 
     /// The lock as JSON with sorted keys, suitable for saving.
+    /// - Returns: The UTF-8 JSON bytes.
+    /// - Throws: An encoding error, which a valid lock never raises.
     public func jsonData() throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]

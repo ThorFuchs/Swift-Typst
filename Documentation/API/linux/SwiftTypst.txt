@@ -1,0 +1,521 @@
+TypstCancellationToken.==(_:_:): static func == (lhs: TypstCancellationToken, rhs: TypstCancellationToken) -> Bool
+TypstCancellationToken.cancel(): func cancel()
+TypstCancellationToken.hash(into:): func hash(into hasher: inout Hasher)
+TypstCancellationToken.init(): init()
+TypstCancellationToken.isCancelled: var isCancelled: Bool { get }
+TypstCancellationToken: conforms to Swift.Equatable
+TypstCancellationToken: conforms to Swift.Hashable
+TypstCancellationToken: conforms to Swift.Sendable
+TypstCancellationToken: final class TypstCancellationToken
+TypstClock.fixed(_:localOffsetSeconds:): case fixed(Date, localOffsetSeconds: Int)
+TypstClock.system: case system
+TypstClock.unavailable: case unavailable
+TypstClock: conforms to Swift.Equatable
+TypstClock: conforms to Swift.Sendable
+TypstClock: enum TypstClock
+TypstCompileOptions.cacheRetention: var cacheRetention: Int?
+TypstCompileOptions.cancellation: var cancellation: TypstCancellationToken?
+TypstCompileOptions.clock: var clock: TypstClock
+TypstCompileOptions.init(inputs:clock:pdf:limits:cacheRetention:labels:cancellation:): init(inputs: [String : String] = [:], clock: TypstClock = .system, pdf: TypstPDFOptions = .init(), limits: TypstResourceLimits = .init(), cacheRetention: Int? = 10, labels: [String] = [], cancellation: TypstCancellationToken? = nil)
+TypstCompileOptions.inputs: var inputs: [String : String]
+TypstCompileOptions.labels: var labels: [String]
+TypstCompileOptions.limits: var limits: TypstResourceLimits
+TypstCompileOptions.pdf: var pdf: TypstPDFOptions
+TypstCompileOptions: conforms to Swift.Equatable
+TypstCompileOptions: conforms to Swift.Sendable
+TypstCompileOptions: struct TypstCompileOptions
+TypstCompileResult.documentPageCount: let documentPageCount: Int
+TypstCompileResult.missingPackages: var missingPackages: [TypstPackageSpec]
+TypstCompileResult.pageCount: let pageCount: Int
+TypstCompileResult.pdf: let pdf: Data
+TypstCompileResult.positions: let positions: [TypstLabelPosition]
+TypstCompileResult.warnings: let warnings: [TypstDiagnostic]
+TypstCompileResult: conforms to Swift.Sendable
+TypstCompileResult: struct TypstCompileResult
+TypstCompiler.compile(_:options:): func compile(_ project: TypstProject, options: TypstCompileOptions = .init()) throws -> TypstCompileResult
+TypstCompiler.compile(_:options:): func compile(_ source: String, options: TypstCompileOptions = .init()) throws -> TypstCompileResult
+TypstCompiler.compilePDF(_:options:): func compilePDF(_ project: TypstProject, options: TypstCompileOptions = .init()) throws -> TypstPDFResult
+TypstCompiler.compilePDF(_:options:): func compilePDF(_ source: String, options: TypstCompileOptions = .init()) throws -> TypstPDFResult
+TypstCompiler.engineVersion: static let engineVersion: String
+TypstCompiler.init(): init()
+TypstCompiler: conforms to Swift.Sendable
+TypstCompiler: struct TypstCompiler
+TypstCompletion.Kind.constant: case constant
+TypstCompletion.Kind.font: case font
+TypstCompletion.Kind.function: case function
+TypstCompletion.Kind.init(rawValue:): init?(rawValue: String)
+TypstCompletion.Kind.label: case label
+TypstCompletion.Kind.package: case package
+TypstCompletion.Kind.parameter: case parameter
+TypstCompletion.Kind.path: case path
+TypstCompletion.Kind.symbol: case symbol
+TypstCompletion.Kind.syntax: case syntax
+TypstCompletion.Kind.type: case type
+TypstCompletion.Kind: conforms to Swift.Decodable
+TypstCompletion.Kind: conforms to Swift.Equatable
+TypstCompletion.Kind: conforms to Swift.Hashable
+TypstCompletion.Kind: conforms to Swift.RawRepresentable
+TypstCompletion.Kind: conforms to Swift.Sendable
+TypstCompletion.Kind: enum Kind
+TypstCompletion.apply: let apply: String?
+TypstCompletion.detail: let detail: String?
+TypstCompletion.init(from:): init(from decoder: any Decoder) throws
+TypstCompletion.kind: let kind: Kind
+TypstCompletion.label: let label: String
+TypstCompletion.symbol: let symbol: String?
+TypstCompletion: conforms to Swift.Decodable
+TypstCompletion: conforms to Swift.Equatable
+TypstCompletion: conforms to Swift.Sendable
+TypstCompletion: struct TypstCompletion
+TypstCompletions.completions: let completions: [TypstCompletion]
+TypstCompletions.from: let from: Int
+TypstCompletions.init(from:): init(from decoder: any Decoder) throws
+TypstCompletions: conforms to Swift.Decodable
+TypstCompletions: conforms to Swift.Equatable
+TypstCompletions: conforms to Swift.Sendable
+TypstCompletions: struct TypstCompletions
+TypstCursorSide.after: case after
+TypstCursorSide.before: case before
+TypstCursorSide.init(rawValue:): init?(rawValue: String)
+TypstCursorSide: conforms to Swift.Decodable
+TypstCursorSide: conforms to Swift.Encodable
+TypstCursorSide: conforms to Swift.Equatable
+TypstCursorSide: conforms to Swift.Hashable
+TypstCursorSide: conforms to Swift.RawRepresentable
+TypstCursorSide: conforms to Swift.Sendable
+TypstCursorSide: enum TypstCursorSide
+TypstDefinition.file(path:): case file(path: String)
+TypstDefinition.init(from:): init(from decoder: any Decoder) throws
+TypstDefinition.source(_:): case source(TypstSourceRange)
+TypstDefinition.standardLibrary(name:): case standardLibrary(name: String)
+TypstDefinition: conforms to Swift.Decodable
+TypstDefinition: conforms to Swift.Equatable
+TypstDefinition: conforms to Swift.Sendable
+TypstDefinition: enum TypstDefinition
+TypstDiagnostic.Note.end: let end: Int?
+TypstDiagnostic.Note.init(from:): init(from decoder: any Decoder) throws
+TypstDiagnostic.Note.message: let message: String
+TypstDiagnostic.Note.path: let path: String?
+TypstDiagnostic.Note.range: var range: TypstSourceRange? { get }
+TypstDiagnostic.Note.start: let start: Int?
+TypstDiagnostic.Note: conforms to Swift.Decodable
+TypstDiagnostic.Note: conforms to Swift.Equatable
+TypstDiagnostic.Note: conforms to Swift.Sendable
+TypstDiagnostic.Note: struct Note
+TypstDiagnostic.Severity.error: case error
+TypstDiagnostic.Severity.init(rawValue:): init?(rawValue: String)
+TypstDiagnostic.Severity.warning: case warning
+TypstDiagnostic.Severity: conforms to Swift.Decodable
+TypstDiagnostic.Severity: conforms to Swift.Equatable
+TypstDiagnostic.Severity: conforms to Swift.Hashable
+TypstDiagnostic.Severity: conforms to Swift.RawRepresentable
+TypstDiagnostic.Severity: conforms to Swift.Sendable
+TypstDiagnostic.Severity: enum Severity
+TypstDiagnostic.end: let end: Int?
+TypstDiagnostic.hints: let hints: [Note]
+TypstDiagnostic.init(from:): init(from decoder: any Decoder) throws
+TypstDiagnostic.message: let message: String
+TypstDiagnostic.path: let path: String?
+TypstDiagnostic.range: var range: TypstSourceRange? { get }
+TypstDiagnostic.severity: let severity: Severity
+TypstDiagnostic.start: let start: Int?
+TypstDiagnostic.trace: let trace: [Note]
+TypstDiagnostic: conforms to Swift.Decodable
+TypstDiagnostic: conforms to Swift.Equatable
+TypstDiagnostic: conforms to Swift.Sendable
+TypstDiagnostic: struct TypstDiagnostic
+TypstDocumentPosition.init(from:): init(from decoder: any Decoder) throws
+TypstDocumentPosition.page: let page: Int
+TypstDocumentPosition.x: let x: Double
+TypstDocumentPosition.y: let y: Double
+TypstDocumentPosition: conforms to Swift.Decodable
+TypstDocumentPosition: conforms to Swift.Equatable
+TypstDocumentPosition: conforms to Swift.Sendable
+TypstDocumentPosition: struct TypstDocumentPosition
+TypstError.Code.bridgeError: static let bridgeError: TypstError.Code
+TypstError.Code.cancelled: static let cancelled: TypstError.Code
+TypstError.Code.compilationFailed: static let compilationFailed: TypstError.Code
+TypstError.Code.exportFailed: static let exportFailed: TypstError.Code
+TypstError.Code.init(rawValue:): init(rawValue: String)
+TypstError.Code.invalidRequest: static let invalidRequest: TypstError.Code
+TypstError.Code.rawValue: let rawValue: String
+TypstError.Code.resourceLimitExceeded: static let resourceLimitExceeded: TypstError.Code
+TypstError.Code: conforms to Swift.Equatable
+TypstError.Code: conforms to Swift.Hashable
+TypstError.Code: conforms to Swift.RawRepresentable
+TypstError.Code: conforms to Swift.Sendable
+TypstError.Code: struct Code
+TypstError.code: let code: Code
+TypstError.description: var description: String { get }
+TypstError.diagnostics: let diagnostics: [TypstDiagnostic]
+TypstError.message: let message: String?
+TypstError.missingPackages: let missingPackages: [TypstPackageSpec]
+TypstError: conforms to Swift.CustomStringConvertible
+TypstError: conforms to Swift.Error
+TypstError: conforms to Swift.Sendable
+TypstError: struct TypstError
+TypstFile.bytes(_:): case bytes(Data)
+TypstFile.text(_:): case text(String)
+TypstFile: conforms to Swift.Equatable
+TypstFile: conforms to Swift.Sendable
+TypstFile: enum TypstFile
+TypstFix.Edit.end: let end: Int
+TypstFix.Edit.init(from:): init(from decoder: any Decoder) throws
+TypstFix.Edit.init(path:start:end:text:): init(path: String, start: Int, end: Int, text: String)
+TypstFix.Edit.path: let path: String
+TypstFix.Edit.start: let start: Int
+TypstFix.Edit.text: let text: String
+TypstFix.Edit: conforms to Swift.Decodable
+TypstFix.Edit: conforms to Swift.Equatable
+TypstFix.Edit: conforms to Swift.Sendable
+TypstFix.Edit: struct Edit
+TypstFix.Kind.addHash: static let addHash: TypstFix.Kind
+TypstFix.Kind.addUnit: static let addUnit: TypstFix.Kind
+TypstFix.Kind.argument: static let argument: TypstFix.Kind
+TypstFix.Kind.escapeHash: static let escapeHash: TypstFix.Kind
+TypstFix.Kind.font: static let font: TypstFix.Kind
+TypstFix.Kind.init(from:): init(from decoder: any Decoder) throws
+TypstFix.Kind.init(rawValue:): init(rawValue: String)
+TypstFix.Kind.label: static let label: TypstFix.Kind
+TypstFix.Kind.quoteText: static let quoteText: TypstFix.Kind
+TypstFix.Kind.rawValue: let rawValue: String
+TypstFix.Kind.removeHash: static let removeHash: TypstFix.Kind
+TypstFix.Kind.replaceOperator: static let replaceOperator: TypstFix.Kind
+TypstFix.Kind.separateLetters: static let separateLetters: TypstFix.Kind
+TypstFix.Kind.spelling: static let spelling: TypstFix.Kind
+TypstFix.Kind.subtraction: static let subtraction: TypstFix.Kind
+TypstFix.Kind.useStd: static let useStd: TypstFix.Kind
+TypstFix.Kind.wrapInContext: static let wrapInContext: TypstFix.Kind
+TypstFix.Kind: conforms to Swift.Decodable
+TypstFix.Kind: conforms to Swift.Equatable
+TypstFix.Kind: conforms to Swift.Hashable
+TypstFix.Kind: conforms to Swift.RawRepresentable
+TypstFix.Kind: conforms to Swift.Sendable
+TypstFix.Kind: struct Kind
+TypstFix.edits: let edits: [Edit]
+TypstFix.init(from:): init(from decoder: any Decoder) throws
+TypstFix.isPreferred: let isPreferred: Bool
+TypstFix.kind: let kind: Kind
+TypstFix.title: let title: String
+TypstFix: conforms to Swift.Decodable
+TypstFix: conforms to Swift.Equatable
+TypstFix: conforms to Swift.Sendable
+TypstFix: struct TypstFix
+TypstFontSet.==(_:_:): static func == (lhs: `Self`, rhs: `Self`) -> Bool
+TypstFontSet.byteCount: let byteCount: Int
+TypstFontSet.digest: let digest: Data
+TypstFontSet.faceCount: let faceCount: Int
+TypstFontSet.hash(into:): func hash(into hasher: inout Hasher)
+TypstFontSet.init(data:): init(data: [Data]) throws
+TypstFontSet: conforms to Swift.Equatable
+TypstFontSet: conforms to Swift.Hashable
+TypstFontSet: conforms to Swift.Sendable
+TypstFontSet: struct TypstFontSet
+TypstHTMLDocument.html: let html: String
+TypstHTMLDocument.missingPackages: let missingPackages: [TypstPackageSpec]
+TypstHTMLDocument.warnings: let warnings: [TypstDiagnostic]
+TypstHTMLDocument: conforms to Swift.Equatable
+TypstHTMLDocument: conforms to Swift.Sendable
+TypstHTMLDocument: struct TypstHTMLDocument
+TypstHeading.end: let end: Int
+TypstHeading.init(from:): init(from decoder: any Decoder) throws
+TypstHeading.label: let label: String?
+TypstHeading.level: let level: Int
+TypstHeading.start: let start: Int
+TypstHeading.title: let title: String
+TypstHeading.titleEnd: let titleEnd: Int
+TypstHeading.titleStart: let titleStart: Int
+TypstHeading: conforms to Swift.Decodable
+TypstHeading: conforms to Swift.Equatable
+TypstHeading: conforms to Swift.Sendable
+TypstHeading: struct TypstHeading
+TypstJSON.array(_:): case array([TypstJSON])
+TypstJSON.bool(_:): case bool(Bool)
+TypstJSON.decode(_:): func decode<T>(_ type: T.Type) throws -> T where T : Decodable
+TypstJSON.doubleValue: var doubleValue: Double? { get }
+TypstJSON.encode(to:): func encode(to encoder: any Encoder) throws
+TypstJSON.init(from:): init(from decoder: any Decoder) throws
+TypstJSON.intValue: var intValue: Int? { get }
+TypstJSON.null: case null
+TypstJSON.number(_:): case number(Double)
+TypstJSON.object(_:): case object([String : TypstJSON])
+TypstJSON.string(_:): case string(String)
+TypstJSON.stringValue: var stringValue: String? { get }
+TypstJSON.subscript(_:): subscript(key: String) -> TypstJSON? { get }
+TypstJSON: conforms to Swift.Decodable
+TypstJSON: conforms to Swift.Encodable
+TypstJSON: conforms to Swift.Equatable
+TypstJSON: conforms to Swift.Hashable
+TypstJSON: conforms to Swift.Sendable
+TypstJSON: enum TypstJSON
+TypstJump.init(from:): init(from decoder: any Decoder) throws
+TypstJump.position(_:): case position(TypstDocumentPosition)
+TypstJump.source(path:offset:): case source(path: String, offset: Int)
+TypstJump.url(_:): case url(String)
+TypstJump: conforms to Swift.Decodable
+TypstJump: conforms to Swift.Equatable
+TypstJump: conforms to Swift.Sendable
+TypstJump: enum TypstJump
+TypstLabel.bibliography: let bibliography: Bool
+TypstLabel.detail: let detail: String?
+TypstLabel.init(from:): init(from decoder: any Decoder) throws
+TypstLabel.init(name:detail:bibliography:): init(name: String, detail: String? = nil, bibliography: Bool = false)
+TypstLabel.name: let name: String
+TypstLabel: conforms to Swift.Decodable
+TypstLabel: conforms to Swift.Equatable
+TypstLabel: conforms to Swift.Hashable
+TypstLabel: conforms to Swift.Sendable
+TypstLabel: struct TypstLabel
+TypstLabelPosition.decodeValue(as:): func decodeValue<T>(as type: T.Type) throws -> T where T : Decodable
+TypstLabelPosition.init(from:): init(from decoder: any Decoder) throws
+TypstLabelPosition.label: let label: String
+TypstLabelPosition.page: let page: Int
+TypstLabelPosition.value: let value: TypstJSON?
+TypstLabelPosition.x: let x: Double
+TypstLabelPosition.y: let y: Double
+TypstLabelPosition: conforms to Swift.Decodable
+TypstLabelPosition: conforms to Swift.Equatable
+TypstLabelPosition: conforms to Swift.Sendable
+TypstLabelPosition: struct TypstLabelPosition
+TypstPDFCreator.automatic: case automatic
+TypstPDFCreator.custom(_:): case custom(String)
+TypstPDFCreator.omitted: case omitted
+TypstPDFCreator: conforms to Swift.Equatable
+TypstPDFCreator: conforms to Swift.Hashable
+TypstPDFCreator: conforms to Swift.Sendable
+TypstPDFCreator: enum TypstPDFCreator
+TypstPDFOptions.creationDate: var creationDate: Date?
+TypstPDFOptions.creator: var creator: TypstPDFCreator
+TypstPDFOptions.identifier: var identifier: String?
+TypstPDFOptions.init(standards:tagged:pages:creationDate:creator:identifier:): init(standards: [TypstPDFStandard] = [], tagged: Bool = true, pages: [TypstPageRange]? = nil, creationDate: Date? = nil, creator: TypstPDFCreator = .automatic, identifier: String? = nil)
+TypstPDFOptions.pages: var pages: [TypstPageRange]?
+TypstPDFOptions.standards: var standards: [TypstPDFStandard]
+TypstPDFOptions.tagged: var tagged: Bool
+TypstPDFOptions: conforms to Swift.Equatable
+TypstPDFOptions: conforms to Swift.Sendable
+TypstPDFOptions: struct TypstPDFOptions
+TypstPDFResult.documentPageCount: let documentPageCount: Int
+TypstPDFResult.pageCount: let pageCount: Int
+TypstPDFResult.pdf: let pdf: Data
+TypstPDFResult.warnings: let warnings: [TypstDiagnostic]
+TypstPDFResult: conforms to Swift.Sendable
+TypstPDFResult: struct TypstPDFResult
+TypstPDFStandard.a1a: case a1a
+TypstPDFStandard.a1b: case a1b
+TypstPDFStandard.a2a: case a2a
+TypstPDFStandard.a2b: case a2b
+TypstPDFStandard.a2u: case a2u
+TypstPDFStandard.a3a: case a3a
+TypstPDFStandard.a3b: case a3b
+TypstPDFStandard.a3u: case a3u
+TypstPDFStandard.a4: case a4
+TypstPDFStandard.a4e: case a4e
+TypstPDFStandard.a4f: case a4f
+TypstPDFStandard.init(rawValue:): init?(rawValue: String)
+TypstPDFStandard.pdf14: case pdf14
+TypstPDFStandard.pdf15: case pdf15
+TypstPDFStandard.pdf16: case pdf16
+TypstPDFStandard.pdf17: case pdf17
+TypstPDFStandard.pdf20: case pdf20
+TypstPDFStandard.ua1: case ua1
+TypstPDFStandard: conforms to Swift.CaseIterable
+TypstPDFStandard: conforms to Swift.Decodable
+TypstPDFStandard: conforms to Swift.Encodable
+TypstPDFStandard: conforms to Swift.Equatable
+TypstPDFStandard: conforms to Swift.Hashable
+TypstPDFStandard: conforms to Swift.RawRepresentable
+TypstPDFStandard: conforms to Swift.Sendable
+TypstPDFStandard: enum TypstPDFStandard
+TypstPackage.files: var files: [String : TypstFile]
+TypstPackage.init(name:files:): init(name: String, files: [String : TypstFile])
+TypstPackage.init(spec:files:): init(spec: TypstPackageSpec, files: [String : TypstFile])
+TypstPackage.name: var name: String
+TypstPackage.spec: var spec: TypstPackageSpec? { get }
+TypstPackage: conforms to Swift.Equatable
+TypstPackage: conforms to Swift.Sendable
+TypstPackage: struct TypstPackage
+TypstPackageArchive.Error.Reason.incompatibleCompiler: case incompatibleCompiler
+TypstPackageArchive.Error.Reason.init(rawValue:): init?(rawValue: String)
+TypstPackageArchive.Error.Reason.invalidArchive: case invalidArchive
+TypstPackageArchive.Error.Reason.invalidRequest: case invalidRequest
+TypstPackageArchive.Error.Reason.manifestMismatch: case manifestMismatch
+TypstPackageArchive.Error.Reason.tooLarge: case tooLarge
+TypstPackageArchive.Error.Reason: conforms to Swift.Equatable
+TypstPackageArchive.Error.Reason: conforms to Swift.Hashable
+TypstPackageArchive.Error.Reason: conforms to Swift.RawRepresentable
+TypstPackageArchive.Error.Reason: conforms to Swift.Sendable
+TypstPackageArchive.Error.Reason: enum Reason
+TypstPackageArchive.Error.description: var description: String { get }
+TypstPackageArchive.Error.message: let message: String
+TypstPackageArchive.Error.reason: let reason: Reason
+TypstPackageArchive.Error: conforms to Swift.CustomStringConvertible
+TypstPackageArchive.Error: conforms to Swift.Equatable
+TypstPackageArchive.Error: conforms to Swift.Error
+TypstPackageArchive.Error: conforms to Swift.Sendable
+TypstPackageArchive.Error: struct Error
+TypstPackageArchive.Limits.default: static let `default`: TypstPackageArchive.Limits
+TypstPackageArchive.Limits.init(maximumFiles:maximumBytes:maximumRatio:): init(maximumFiles: Int, maximumBytes: Int, maximumRatio: Int)
+TypstPackageArchive.Limits.maximumBytes: var maximumBytes: Int
+TypstPackageArchive.Limits.maximumFiles: var maximumFiles: Int
+TypstPackageArchive.Limits.maximumRatio: var maximumRatio: Int
+TypstPackageArchive.Limits: conforms to Swift.Encodable
+TypstPackageArchive.Limits: conforms to Swift.Equatable
+TypstPackageArchive.Limits: conforms to Swift.Hashable
+TypstPackageArchive.Limits: conforms to Swift.Sendable
+TypstPackageArchive.Limits: struct Limits
+TypstPackageArchive.Manifest.authors: let authors: [String]
+TypstPackageArchive.Manifest.categories: let categories: [String]
+TypstPackageArchive.Manifest.compiler: let compiler: String?
+TypstPackageArchive.Manifest.description: let description: String?
+TypstPackageArchive.Manifest.disciplines: let disciplines: [String]
+TypstPackageArchive.Manifest.entrypoint: let entrypoint: String
+TypstPackageArchive.Manifest.homepage: let homepage: String?
+TypstPackageArchive.Manifest.init(from:): init(from decoder: any Decoder) throws
+TypstPackageArchive.Manifest.keywords: let keywords: [String]
+TypstPackageArchive.Manifest.license: let license: String?
+TypstPackageArchive.Manifest.name: let name: String
+TypstPackageArchive.Manifest.repository: let repository: String?
+TypstPackageArchive.Manifest.version: let version: TypstPackageVersion
+TypstPackageArchive.Manifest: conforms to Swift.Decodable
+TypstPackageArchive.Manifest: conforms to Swift.Equatable
+TypstPackageArchive.Manifest: conforms to Swift.Hashable
+TypstPackageArchive.Manifest: conforms to Swift.Sendable
+TypstPackageArchive.Manifest: struct Manifest
+TypstPackageArchive.Template.entrypoint: let entrypoint: String
+TypstPackageArchive.Template.init(from:): init(from decoder: any Decoder) throws
+TypstPackageArchive.Template.init(path:entrypoint:thumbnail:): init(path: String, entrypoint: String, thumbnail: String? = nil)
+TypstPackageArchive.Template.path: let path: String
+TypstPackageArchive.Template.thumbnail: let thumbnail: String?
+TypstPackageArchive.Template: conforms to Swift.Decodable
+TypstPackageArchive.Template: conforms to Swift.Encodable
+TypstPackageArchive.Template: conforms to Swift.Equatable
+TypstPackageArchive.Template: conforms to Swift.Hashable
+TypstPackageArchive.Template: conforms to Swift.Sendable
+TypstPackageArchive.Template: struct Template
+TypstPackageArchive.Unpacked.manifest: let manifest: Manifest
+TypstPackageArchive.Unpacked.package: let package: TypstPackage
+TypstPackageArchive.Unpacked.sha256: let sha256: String
+TypstPackageArchive.Unpacked.template: var template: Template?
+TypstPackageArchive.Unpacked: conforms to Swift.Equatable
+TypstPackageArchive.Unpacked: conforms to Swift.Sendable
+TypstPackageArchive.Unpacked: struct Unpacked
+TypstPackageArchive.unpack(_:expecting:limits:): static func unpack(_ archive: Data, expecting spec: TypstPackageSpec, limits: Limits = .default) throws -> Unpacked
+TypstPackageArchive: enum TypstPackageArchive
+TypstPackageIndexEntry.description: var description: String?
+TypstPackageIndexEntry.init(spec:description:): init(spec: TypstPackageSpec, description: String? = nil)
+TypstPackageIndexEntry.spec: var spec: TypstPackageSpec
+TypstPackageIndexEntry: conforms to Swift.Equatable
+TypstPackageIndexEntry: conforms to Swift.Hashable
+TypstPackageIndexEntry: conforms to Swift.Sendable
+TypstPackageIndexEntry: struct TypstPackageIndexEntry
+TypstPackageSpec.<(_:_:): static func < (lhs: `Self`, rhs: `Self`) -> Bool
+TypstPackageSpec.description: var description: String { get }
+TypstPackageSpec.encode(to:): func encode(to encoder: any Encoder) throws
+TypstPackageSpec.init(_:): init(_ string: String) throws
+TypstPackageSpec.init(from:): init(from decoder: any Decoder) throws
+TypstPackageSpec.init(namespace:name:version:): init(namespace: String, name: String, version: TypstPackageVersion) throws
+TypstPackageSpec.name: var name: String
+TypstPackageSpec.namespace: var namespace: String
+TypstPackageSpec.version: var version: TypstPackageVersion
+TypstPackageSpec: conforms to Swift.Comparable
+TypstPackageSpec: conforms to Swift.CustomStringConvertible
+TypstPackageSpec: conforms to Swift.Decodable
+TypstPackageSpec: conforms to Swift.Encodable
+TypstPackageSpec: conforms to Swift.Equatable
+TypstPackageSpec: conforms to Swift.Hashable
+TypstPackageSpec: conforms to Swift.Sendable
+TypstPackageSpec: struct TypstPackageSpec
+TypstPackageVersion.<(_:_:): static func < (lhs: `Self`, rhs: `Self`) -> Bool
+TypstPackageVersion.description: var description: String { get }
+TypstPackageVersion.encode(to:): func encode(to encoder: any Encoder) throws
+TypstPackageVersion.init(_:): init(_ string: String) throws
+TypstPackageVersion.init(from:): init(from decoder: any Decoder) throws
+TypstPackageVersion.init(major:minor:patch:): init(major: UInt32, minor: UInt32, patch: UInt32)
+TypstPackageVersion.major: var major: UInt32
+TypstPackageVersion.minor: var minor: UInt32
+TypstPackageVersion.patch: var patch: UInt32
+TypstPackageVersion: conforms to Swift.Comparable
+TypstPackageVersion: conforms to Swift.CustomStringConvertible
+TypstPackageVersion: conforms to Swift.Decodable
+TypstPackageVersion: conforms to Swift.Encodable
+TypstPackageVersion: conforms to Swift.Equatable
+TypstPackageVersion: conforms to Swift.Hashable
+TypstPackageVersion: conforms to Swift.Sendable
+TypstPackageVersion: struct TypstPackageVersion
+TypstPageRange.end: var end: Int?
+TypstPageRange.init(from:): init(from decoder: any Decoder) throws
+TypstPageRange.init(start:end:): init(start: Int? = nil, end: Int? = nil)
+TypstPageRange.page(_:): static func page(_ number: Int) -> TypstPageRange
+TypstPageRange.start: var start: Int?
+TypstPageRange: conforms to Swift.Decodable
+TypstPageRange: conforms to Swift.Encodable
+TypstPageRange: conforms to Swift.Equatable
+TypstPageRange: conforms to Swift.Sendable
+TypstPageRange: struct TypstPageRange
+TypstProject.files: var files: [String : TypstFile]
+TypstProject.fontSet: var fontSet: TypstFontSet?
+TypstProject.fonts: var fonts: [Data]
+TypstProject.init(main:files:packages:fonts:useBundledFonts:): init(main: String, files: [String : TypstFile], packages: [TypstPackage] = [], fonts: TypstFontSet, useBundledFonts: Bool = true)
+TypstProject.init(main:files:packages:fonts:useBundledFonts:): init(main: String, files: [String : TypstFile], packages: [TypstPackage] = [], fonts: [Data] = [], useBundledFonts: Bool = true)
+TypstProject.main: var main: String
+TypstProject.packages: var packages: [TypstPackage]
+TypstProject.useBundledFonts: var useBundledFonts: Bool
+TypstProject: conforms to Swift.Equatable
+TypstProject: conforms to Swift.Sendable
+TypstProject: struct TypstProject
+TypstResourceLimits.init(maximumResourceBytes:maximumPDFBytes:): init(maximumResourceBytes: Int? = nil, maximumPDFBytes: Int? = nil)
+TypstResourceLimits.maximumPDFBytes: var maximumPDFBytes: Int?
+TypstResourceLimits.maximumResourceBytes: var maximumResourceBytes: Int?
+TypstResourceLimits: conforms to Swift.Equatable
+TypstResourceLimits: conforms to Swift.Sendable
+TypstResourceLimits: struct TypstResourceLimits
+TypstSemanticToken.end: let end: Int
+TypstSemanticToken.init(from:): init(from decoder: any Decoder) throws
+TypstSemanticToken.start: let start: Int
+TypstSemanticToken.tag: let tag: String
+TypstSemanticToken: conforms to Swift.Decodable
+TypstSemanticToken: conforms to Swift.Equatable
+TypstSemanticToken: conforms to Swift.Sendable
+TypstSemanticToken: struct TypstSemanticToken
+TypstSession.compile(options:export:): func compile(options: TypstCompileOptions = .init(), export: Bool = true) throws -> TypstCompileResult
+TypstSession.completions(in:at:explicit:): func completions(in path: String? = nil, at offset: Int, explicit: Bool = false) throws -> TypstCompletions?
+TypstSession.definition(in:at:side:): func definition(in path: String? = nil, at offset: Int, side: TypstCursorSide = .before) throws -> TypstDefinition?
+TypstSession.documentPositions(in:at:): func documentPositions(in path: String? = nil, at offset: Int) throws -> [TypstDocumentPosition]
+TypstSession.fixes(for:): func fixes(for diagnostic: TypstDiagnostic) throws -> [TypstFix]
+TypstSession.html(pretty:): func html(pretty: Bool = false) throws -> TypstHTMLDocument
+TypstSession.init(_:options:): init(_ project: TypstProject, options: TypstCompileOptions = .init()) throws
+TypstSession.inputs: let inputs: [String : String]
+TypstSession.jump(page:x:y:): func jump(page: Int, x: Double, y: Double) throws -> TypstJump?
+TypstSession.labels(): func labels() throws -> [TypstLabel]
+TypstSession.main: let main: String
+TypstSession.mergedSVG(gap:renderBleed:): func mergedSVG(gap: Double = 0, renderBleed: Bool = false) throws -> String?
+TypstSession.outline(in:): func outline(in path: String? = nil) throws -> [TypstHeading]
+TypstSession.removeFile(at:): func removeFile(at path: String) throws
+TypstSession.removePackage(_:): func removePackage(_ spec: TypstPackageSpec) throws
+TypstSession.semanticTokens(in:): func semanticTokens(in path: String? = nil) throws -> [TypstSemanticToken]
+TypstSession.setClock(_:): func setClock(_ clock: TypstClock) throws
+TypstSession.setFile(_:at:): func setFile(_ file: TypstFile, at path: String) throws
+TypstSession.setPackage(_:): func setPackage(_ package: TypstPackage) throws
+TypstSession.setPackageIndex(_:): func setPackageIndex(_ entries: [TypstPackageIndexEntry]) throws
+TypstSession.setSource(_:at:): @discardableResult func setSource(_ text: String, at path: String) throws -> Range<Int>
+TypstSession.svg(page:renderBleed:): func svg(page: Int, renderBleed: Bool = false) throws -> String?
+TypstSession.svgPages(renderBleed:): func svgPages(renderBleed: Bool = false) throws -> [String]
+TypstSession.tooltip(in:at:side:): func tooltip(in path: String? = nil, at offset: Int, side: TypstCursorSide = .before) throws -> TypstTooltip?
+TypstSession: conforms to Swift.Sendable
+TypstSession: final class TypstSession
+TypstSourceRange.end: let end: Int
+TypstSourceRange.init(from:): init(from decoder: any Decoder) throws
+TypstSourceRange.path: let path: String
+TypstSourceRange.start: let start: Int
+TypstSourceRange: conforms to Swift.Decodable
+TypstSourceRange: conforms to Swift.Encodable
+TypstSourceRange: conforms to Swift.Equatable
+TypstSourceRange: conforms to Swift.Sendable
+TypstSourceRange: struct TypstSourceRange
+TypstTooltip.code(_:): case code(String)
+TypstTooltip.init(from:): init(from decoder: any Decoder) throws
+TypstTooltip.text(_:): case text(String)
+TypstTooltip: conforms to Swift.Decodable
+TypstTooltip: conforms to Swift.Equatable
+TypstTooltip: conforms to Swift.Sendable
+TypstTooltip: enum TypstTooltip

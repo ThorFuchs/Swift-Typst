@@ -21,6 +21,9 @@ public struct TypstPackageCache: Sendable {
     public let localDirectory: URL?
 
     /// Creates a cache in the given folders.
+    /// - Parameters:
+    ///   - directory: The folder for downloaded packages.
+    ///   - localDirectory: The folder for packages that are never downloaded, or `nil`.
     public init(directory: URL, localDirectory: URL? = nil) {
         self.directory = directory
         self.localDirectory = localDirectory
@@ -160,6 +163,11 @@ public struct TypstPackageCache: Sendable {
     }
 
     /// Reads a package from the local folder or the download folder.
+    /// - Parameters:
+    ///   - spec: The package to read.
+    ///   - limits: Bounds for the package's files and bytes.
+    /// - Throws: ``TypstUniverseError/cache(_:)`` if the folder can't be read,
+    ///   ``TypstUniverseError/tooLarge(_:)`` if it exceeds `limits`.
     /// - Returns: The package, or `nil` if neither folder has it.
     public func package(_ spec: TypstPackageSpec, limits: TypstPackageArchive.Limits = .default) throws -> TypstPackage? {
         try read(spec, limits: limits)?.package
@@ -167,12 +175,15 @@ public struct TypstPackageCache: Sendable {
 
     /// Every package in the download folder, sorted. Packages in
     /// ``localDirectory`` are not listed.
+    /// - Returns: The packages' specs.
     public func downloadedPackages() -> [TypstPackageSpec] {
         Self.packages(in: directory)
     }
 
     /// Every package in a folder with the `<namespace>/<name>/<version>/`
     /// layout that has a `typst.toml`, sorted.
+    /// - Parameter root: The folder to search.
+    /// - Returns: The packages' specs.
     public static func packages(in root: URL) -> [TypstPackageSpec] {
         let manager = FileManager.default
         func folders(_ url: URL) -> [String] {
@@ -197,6 +208,8 @@ public struct TypstPackageCache: Sendable {
 
     /// Deletes a downloaded package, for example after its digest no longer
     /// matches the lock. Local packages are never deleted.
+    /// - Parameter spec: The package to delete; a package that isn't there is ignored.
+    /// - Throws: ``TypstUniverseError/cache(_:)`` if the folder can't be removed.
     public func remove(_ spec: TypstPackageSpec) throws {
         let folder = folder(for: spec, in: directory)
         guard FileManager.default.fileExists(atPath: folder.path) else { return }

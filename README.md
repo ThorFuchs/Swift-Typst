@@ -54,6 +54,7 @@ Add the package to a SwiftPM manifest. The SwiftPM version is the
 [bridge-v1.7.0 release](https://github.com/ThorFuchs/Swift-Typst/releases/tag/bridge-v1.7.0)
 on the same commit carries the binary bridge assets:
 
+<!-- doc-examples: skip -->
 ```swift
 .package(url: "https://github.com/ThorFuchs/Swift-Typst.git", from: "1.7.0")
 ```
@@ -192,6 +193,38 @@ This changes the checked-out manifest to use an ignored local artifact. Restore
 `Package.swift` from Git to return to the published binary target. See
 [Artifacts/README.md](Artifacts/README.md) for target mappings, provenance,
 ZIP packaging and release prerequisites.
+
+## Versioning and API stability
+
+Swift-Typst follows [Semantic Versioning](https://semver.org) since 1.0.0. The
+promise covers the public Swift API of `SwiftTypst` and `SwiftTypstUniverse`,
+as recorded line by line in [Documentation/API](Documentation/API/README.md)
+for Linux and macOS. CI compares the API with these lists and fails on any
+difference, and every Swift example in this README and in the DocC
+documentation compiles in CI against the public API.
+
+- **Major versions** remove or change public API, or add cases to public
+  enums such as `TypstCompletion.Kind`, `TypstPDFStandard`, `TypstJump` or
+  `TypstUniverseError`. Exhaustive `switch` statements over them keep
+  compiling within a major version.
+- **Minor versions** add API. This includes new `TypstError.Code` and
+  `TypstFix.Kind` values, which are structs for that reason: give `switch`
+  statements over them a `default` case. Updating the pinned Typst version is
+  at least a minor version, because output, diagnostics and the accepted
+  syntax can change. A new bridge asset alone is a minor or patch version.
+- **Patch versions** fix bugs. A security fix can be a patch version even if
+  it changes output for affected inputs.
+- **Deprecations:** API that is replaced first stays, marked deprecated with
+  its replacement, until the next major version.
+
+Not covered: the C functions and JSON of the bridge (internal to the package),
+the exact bytes of PDF, SVG and HTML output, the text of diagnostics, and the
+scripts in `Scripts/` and `Tools/`. HTML export follows Typst's experimental
+HTML support, so its output may change with a Typst update.
+`SwiftTypstUniverse` is listed in the API baseline but stays experimental
+until 2.0: its API may still change in a minor version, and the changelog
+names every such change. The planned changes for 2.0 are in the
+[API review](Documentation/API-REVIEW-2.0.md).
 
 ## Documentation and project files
 

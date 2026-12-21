@@ -13,6 +13,10 @@ public struct TypstHTTPResponse: Sendable {
     public var etag: String?
 
     /// Creates a response.
+    /// - Parameters:
+    ///   - status: The HTTP status code.
+    ///   - data: The body.
+    ///   - etag: The `ETag` header, if any.
     public init(status: Int, data: Data, etag: String? = nil) {
         self.status = status
         self.data = data
@@ -54,6 +58,14 @@ public struct URLSessionTransport: TypstUniverseTransport {
     }
 
     /// Fetches a URL with `GET`.
+    /// - Parameters:
+    ///   - url: The URL to fetch.
+    ///   - ifNoneMatch: An `ETag` to send as `If-None-Match`.
+    ///   - maximumBytes: The largest body to accept.
+    /// - Returns: The response for any HTTP status.
+    /// - Throws: `URLSession`'s error for transport failures,
+    ///   ``TypstUniverseError/network(_:)`` for a response that isn't HTTP,
+    ///   ``TypstUniverseError/tooLarge(_:)`` for a larger body.
     public func get(_ url: URL, ifNoneMatch: String?, maximumBytes: Int) async throws -> TypstHTTPResponse {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
         request.httpMethod = "GET"

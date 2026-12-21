@@ -66,6 +66,10 @@ public final class TypstSession: @unchecked Sendable {
     // MARK: Updates
 
     /// Replaces a source file's text, reparsing only what changed.
+    /// - Parameters:
+    ///   - text: The new UTF-8 source text.
+    ///   - path: The project-relative path of the source; a new path adds a file.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if the path is invalid.
     /// - Returns: The UTF-8 range of the new text that differs from the old
     ///   one, or the whole text for a new file.
     @discardableResult
@@ -76,17 +80,27 @@ public final class TypstSession: @unchecked Sendable {
     }
 
     /// Adds or replaces a file, such as an image or a UTF-8 source.
+    /// - Parameters:
+    ///   - file: The file's contents.
+    ///   - path: The project-relative path of the file.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if the path is invalid.
     public func setFile(_ file: TypstFile, at path: String) throws {
         let data = file.data
         try update([.init(kind: "setFile", path: path, offset: 0, length: data.count)], blob: data)
     }
 
     /// Removes a file. The entry point can't be removed.
+    /// - Parameter path: The project-relative path of the file.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if the path is invalid
+    ///   or is the entry point.
     public func removeFile(at path: String) throws {
         try update([.init(kind: "removeFile", path: path)], blob: Data())
     }
 
     /// Sets the clock used by later compiles that don't pass one.
+    /// - Parameter clock: The time exposed to the document.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if the date or the
+    ///   offset is out of range.
     public func setClock(_ clock: TypstClock) throws {
         let (seconds, offset) = try TypstCompiler.clock(clock)
         var update = UpdateRequest(kind: "setClock")
@@ -99,6 +113,7 @@ public final class TypstSession: @unchecked Sendable {
     ///
     /// Use it after a compile reports ``TypstError/missingPackages``, for
     /// example with an archive unpacked by ``TypstPackageArchive``.
+    /// - Parameter package: The package and its files.
     /// - Throws: ``TypstError/Code/invalidRequest`` if the name is not a
     ///   valid spec, the package has no files, or a path is invalid.
     public func setPackage(_ package: TypstPackage) throws {
@@ -116,6 +131,7 @@ public final class TypstSession: @unchecked Sendable {
     }
 
     /// Removes all files of a package.
+    /// - Parameter spec: The package to remove.
     /// - Throws: ``TypstError/Code/invalidRequest`` if the package isn't loaded.
     public func removePackage(_ spec: TypstPackageSpec) throws {
         var update = UpdateRequest(kind: "removePackage")
@@ -125,6 +141,8 @@ public final class TypstSession: @unchecked Sendable {
 
     /// Sets the packages offered when completing `#import "@`. Without
     /// a colon only the newest version of each package is offered.
+    /// - Parameter entries: The packages to offer, replacing the previous index.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if the bridge rejects the index.
     public func setPackageIndex(_ entries: [TypstPackageIndexEntry]) throws {
         var update = UpdateRequest(kind: "setPackageIndex")
         update.entries = entries.map { .init(spec: $0.spec.description, description: $0.description) }
@@ -193,32 +211,66 @@ public final class TypstSession: @unchecked Sendable {
     ///   - offset: The cursor's UTF-8 offset in that source.
     ///   - explicit: Whether the user asked for completions, which also
     ///     offers them where typing alone wouldn't.
+    /// - Returns: The completions and the offset they replace from, or `nil`.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if the path names no
+    ///   source or the offset is outside it.
     public func completions(in path: String? = nil, at offset: Int, explicit: Bool = false) throws -> TypstCompletions? {
         try query(.init(kind: "complete", path: path ?? main, offset: offset, explicit: explicit))
     }
 
     /// The hover text for the item at a cursor.
+    /// - Parameters:
+    ///   - path: The source file; `nil` is the entry point.
+    ///   - offset: The cursor's UTF-8 offset in that source.
+    ///   - side: Which side of the cursor the item is on.
+    /// - Returns: The text or code to show, or `nil` where there is none.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if the path names no
+    ///   source or the offset is outside it.
     public func tooltip(in path: String? = nil, at offset: Int, side: TypstCursorSide = .before) throws -> TypstTooltip? {
         try query(.init(kind: "tooltip", path: path ?? main, offset: offset, side: side))
     }
 
     /// Where the item at a cursor is defined.
+    /// - Parameters:
+    ///   - path: The source file; `nil` is the entry point.
+    ///   - offset: The cursor's UTF-8 offset in that source.
+    ///   - side: Which side of the cursor the item is on.
+    /// - Returns: The definition's location, or `nil` where there is none.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if the path names no
+    ///   source or the offset is outside it.
     public func definition(in path: String? = nil, at offset: Int, side: TypstCursorSide = .before) throws -> TypstDefinition? {
         try query(.init(kind: "definition", path: path ?? main, offset: offset, side: side))
     }
 
     /// The source location, link or document position behind a click in the
     /// last laid-out document. Coordinates are in points from the page's top left.
+    /// - Parameters:
+    ///   - page: The one-based page number.
+    ///   - x: The distance from the left page edge, in points.
+    ///   - y: The distance from the top page edge, in points.
+    /// - Returns: Where the click leads, or `nil` if nothing is there or
+    ///   nothing was laid out yet.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if the bridge rejects the query.
     public func jump(page: Int, x: Double, y: Double) throws -> TypstJump? {
         try query(.init(kind: "jumpFromClick", page: page, x: x, y: y))
     }
 
     /// Where the text at a cursor appears in the last laid-out document.
+    /// - Parameters:
+    ///   - path: The source file; `nil` is the entry point.
+    ///   - offset: The cursor's UTF-8 offset in that source.
+    /// - Returns: The positions in document order; empty before the first
+    ///   compile or if the text isn't laid out.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if the path names no
+    ///   source or the offset is outside it.
     public func documentPositions(in path: String? = nil, at offset: Int) throws -> [TypstDocumentPosition] {
         try query(.init(kind: "jumpFromCursor", path: path ?? main, offset: offset)) ?? []
     }
 
     /// Syntax highlighting from Typst's own parser.
+    /// - Parameter path: The source file; `nil` is the entry point.
+    /// - Returns: The tokens in source order.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if the path names no source.
     public func semanticTokens(in path: String? = nil) throws -> [TypstSemanticToken] {
         try query(.init(kind: "semanticTokens", path: path ?? main)) ?? []
     }
@@ -231,6 +283,8 @@ public final class TypstSession: @unchecked Sendable {
     /// creates, such as `#heading[...]` or headings from show rules, are not
     /// included.
     /// - Parameter path: The source file; `nil` is the entry point.
+    /// - Returns: The headings in source order.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if the path names no source.
     public func outline(in path: String? = nil) throws -> [TypstHeading] {
         try query(.init(kind: "outline", path: path ?? main)) ?? []
     }
@@ -274,6 +328,7 @@ public final class TypstSession: @unchecked Sendable {
     /// - Parameter diagnostic: A diagnostic from ``compile(options:export:)``
     ///   or another compile of this session. Diagnostics without a range get no fixes.
     /// - Returns: The fixes, at most one of them ``TypstFix/isPreferred``.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if the bridge rejects the query.
     public func fixes(for diagnostic: TypstDiagnostic) throws -> [TypstFix] {
         guard let range = diagnostic.range else { return [] }
         let request = FixQueryRequest(
@@ -289,6 +344,8 @@ public final class TypstSession: @unchecked Sendable {
     ///
     /// Empty before the first compile; compile with `export: false` to
     /// lay out without exporting.
+    /// - Returns: The labels, then the bibliography keys.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if the bridge rejects the query.
     public func labels() throws -> [TypstLabel] {
         try query(.init(kind: "labels")) ?? []
     }
@@ -300,6 +357,7 @@ public final class TypstSession: @unchecked Sendable {
     /// - Parameters:
     ///   - page: The one-based page number.
     ///   - renderBleed: Whether the image includes the page's bleed area.
+    /// - Returns: The SVG document, or `nil` before the first compile.
     /// - Throws: A ``TypstError`` if the page doesn't exist.
     public func svg(page: Int, renderBleed: Bool = false) throws -> String? {
         try query(.init(kind: "svg", page: page, renderBleed: renderBleed))
@@ -308,6 +366,8 @@ public final class TypstSession: @unchecked Sendable {
     /// Every page of the last laid-out document as a separate SVG image,
     /// or none before the first compile.
     /// - Parameter renderBleed: Whether the images include the pages' bleed area.
+    /// - Returns: One SVG document per page, in page order.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if the bridge rejects the query.
     public func svgPages(renderBleed: Bool = false) throws -> [String] {
         try query(.init(kind: "svg", renderBleed: renderBleed)) ?? []
     }
@@ -317,6 +377,8 @@ public final class TypstSession: @unchecked Sendable {
     /// - Parameters:
     ///   - gap: Points between two pages, at least 0.
     ///   - renderBleed: Whether the image includes the pages' bleed area.
+    /// - Returns: The SVG document, or `nil` before the first compile.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if the gap is negative.
     public func mergedSVG(gap: Double = 0, renderBleed: Bool = false) throws -> String? {
         try query(.init(kind: "svg", merged: true, gap: gap, renderBleed: renderBleed))
     }
@@ -373,7 +435,26 @@ public struct TypstCompletions: Sendable, Equatable, Decodable {
 public struct TypstCompletion: Sendable, Equatable, Decodable {
     /// What a completion inserts.
     public enum Kind: String, Sendable, Decodable {
-        case syntax, function, type, parameter, constant, path, package, label, font, symbol
+        /// A syntactic construct, such as a keyword or a snippet.
+        case syntax
+        /// A function.
+        case function
+        /// A type.
+        case type
+        /// A named argument of a function.
+        case parameter
+        /// A constant or variable.
+        case constant
+        /// A file path.
+        case path
+        /// A package import.
+        case package
+        /// A label or bibliography key.
+        case label
+        /// A font family name.
+        case font
+        /// A symbol, such as `arrow.r`.
+        case symbol
     }
     /// The kind of item.
     public let kind: Kind
@@ -397,6 +478,7 @@ public enum TypstTooltip: Sendable, Equatable, Decodable {
 
     private enum CodingKeys: String, CodingKey { case kind, value }
 
+    /// Decodes a tooltip from the bridge's JSON representation.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let value = try container.decode(String.self, forKey: .value)
@@ -415,6 +497,7 @@ public enum TypstDefinition: Sendable, Equatable, Decodable {
 
     private enum CodingKeys: String, CodingKey { case kind, path, start, end, name }
 
+    /// Decodes a definition from the bridge's JSON representation.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         switch try container.decode(String.self, forKey: .kind) {
@@ -446,6 +529,7 @@ public enum TypstJump: Sendable, Equatable, Decodable {
 
     private enum CodingKeys: String, CodingKey { case kind, path, offset, url }
 
+    /// Decodes a jump from the bridge's JSON representation.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         switch try container.decode(String.self, forKey: .kind) {
@@ -501,6 +585,10 @@ public struct TypstLabel: Sendable, Equatable, Hashable, Decodable {
     public let bibliography: Bool
 
     /// Creates a label description.
+    /// - Parameters:
+    ///   - name: The label or bibliography key, without angle brackets.
+    ///   - detail: A short description, such as the labelled element's text.
+    ///   - bibliography: Whether this is a bibliography key.
     public init(name: String, detail: String? = nil, bibliography: Bool = false) {
         self.name = name
         self.detail = detail

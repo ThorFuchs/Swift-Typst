@@ -37,6 +37,8 @@ public struct TypstLabelPosition: Sendable, Equatable {
     public let value: TypstJSON?
 
     /// Decodes ``value`` into a `Decodable` type.
+    /// - Parameter type: The type to decode.
+    /// - Returns: The decoded value.
     /// - Throws: ``TypstError/Code/invalidRequest`` if there is no value, or a
     ///   decoding error if it does not match `type`.
     public func decodeValue<T: Decodable>(as type: T.Type) throws -> T {
@@ -107,6 +109,8 @@ public enum TypstJSON: Sendable, Hashable, Codable {
     }
 
     /// The member for `key` of an object, otherwise `nil`.
+    /// - Parameter key: The member's name.
+    /// - Returns: The member's value, or `nil` if there is none or this isn't an object.
     public subscript(key: String) -> TypstJSON? {
         if case .object(let object) = self { return object[key] }
         return nil
@@ -131,6 +135,9 @@ public enum TypstJSON: Sendable, Hashable, Codable {
     }
 
     /// Decodes the value into a `Decodable` type by way of JSON.
+    /// - Parameter type: The type to decode.
+    /// - Returns: The decoded value.
+    /// - Throws: A decoding error if the value does not match `type`.
     public func decode<T: Decodable>(_ type: T.Type) throws -> T {
         try JSONDecoder().decode(type, from: JSONEncoder().encode(self))
     }
