@@ -6,7 +6,7 @@ private let outer = try! TypstPackageSpec("@preview/outer:1.0.0")
 private let inner = try! TypstPackageSpec("@preview/inner:0.2.0")
 
 private func session(_ text: String) throws -> TypstSession {
-    try TypstSession(TypstProject(main: "main.typ", files: ["main.typ": .text(text)]), options: .init(clock: .unavailable))
+    try TypstSession(TypstProject(main: "main.typ", files: ["main.typ": .text(text)]), clock: .unavailable)
 }
 
 @Test func packageSpecsParseAndPrint() throws {

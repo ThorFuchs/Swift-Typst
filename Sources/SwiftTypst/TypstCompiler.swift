@@ -1,4 +1,4 @@
-import CTypstBridge
+internal import CTypstBridge
 import Foundation
 
 /// Compiles in-memory Typst projects to PDF using the embedded Typst engine.
@@ -13,24 +13,36 @@ public struct TypstCompiler: Sendable {
     public init() {}
 
     /// Compiles a single UTF-8 source using bundled fonts.
+    ///
+    /// Deprecated: `compile(_:options:)` returns the same and the label positions.
     /// - Parameters:
     ///   - source: The Typst source text.
     ///   - options: Input, clock, PDF, and resource settings.
     /// - Returns: The exported PDF, page counts, and warnings.
     /// - Throws: A ``TypstError`` if compilation or export fails.
+    @available(*, deprecated, renamed: "compile(_:options:)")
     public func compilePDF(
         _ source: String,
         options: TypstCompileOptions = .init()
     ) throws -> TypstPDFResult {
-        try compilePDF(Self.project(source), options: options)
+        let result = try compile(Self.project(source), options: options)
+        return TypstPDFResult(
+            pdf: result.pdf,
+            pageCount: result.pageCount,
+            documentPageCount: result.documentPageCount,
+            warnings: result.warnings
+        )
     }
 
     /// Compiles a snapshot with explicitly supplied files, packages, and fonts.
+    ///
+    /// Deprecated: `compile(_:options:)` returns the same and the label positions.
     /// - Parameters:
     ///   - project: The entry point and its in-memory resources.
     ///   - options: Input, clock, PDF, and resource settings.
     /// - Returns: The exported PDF, page counts, and warnings.
     /// - Throws: A ``TypstError`` if compilation or export fails.
+    @available(*, deprecated, renamed: "compile(_:options:)")
     public func compilePDF(
         _ project: TypstProject,
         options: TypstCompileOptions = .init()
@@ -101,7 +113,7 @@ public struct TypstCompiler: Sendable {
 
     /// Validates options and lays a project out as bridge request JSON plus
     /// one contiguous byte blob.
-    static func encodeRequest(_ project: TypstProject, options: TypstCompileOptions) throws -> (json: Data, blob: Data) {
+    static func encodeRequest(_ project: TypstProject, options: TypstCompileOptions) throws -> (json: Data, blob: Data, inputs: [String: String]) {
         guard (options.limits.maximumResourceBytes ?? 0) >= 0,
               (options.limits.maximumPDFBytes ?? 0) >= 0 else {
             throw TypstError(.invalidRequest, message: "Resource limits must be nonnegative")
@@ -111,6 +123,12 @@ public struct TypstCompiler: Sendable {
         }
         if options.pdf.identifier?.isEmpty == true {
             throw TypstError(.invalidRequest, message: "PDF identifier must not be empty")
+        }
+        let inputs = try project.inputs.merging(options.inputs) { projectValue, optionValue in
+            guard projectValue == optionValue else {
+                throw TypstError(.invalidRequest, message: "TypstProject.inputs and TypstCompileOptions.inputs give one key different values")
+            }
+            return projectValue
         }
         var blob = Data()
         var resourceBytes = 0
@@ -150,14 +168,14 @@ public struct TypstCompiler: Sendable {
             files: files,
             fonts: fonts,
             bundledFonts: project.useBundledFonts,
-            inputs: options.inputs,
+            inputs: inputs,
             clockUnixSeconds: clock,
             localOffsetSeconds: offset,
             pdf: try Self.pdf(options.pdf),
             cacheRetention: options.cacheRetention,
             labels: options.labels
         )
-        return (try Self.encode(request), blob)
+        return (try Self.encode(request), blob, inputs)
     }
 
     static func pdf(_ options: TypstPDFOptions) throws -> PDFRequest {

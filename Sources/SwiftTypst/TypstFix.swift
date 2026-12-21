@@ -57,6 +57,9 @@ public struct TypstFix: Sendable, Equatable, Decodable {
         /// The replacement text.
         public let text: String
 
+        /// The replaced range.
+        public var range: TypstSourceRange { TypstSourceRange(path: path, start: start, end: end) }
+
         /// Creates an edit.
         /// - Parameters:
         ///   - path: The virtual source path.

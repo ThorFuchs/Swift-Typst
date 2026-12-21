@@ -15,7 +15,15 @@ Beide Apps ziehen in 1.8 um, 2.0.0 entfernt dann nur noch.
 empfohlen"). Bei den drei Punkten ohne eindeutige Empfehlung gilt: A2 `hover` (einheitlich mit
 Swift-Highlight, Swift-LSP und Math-Engine), D2 statische Einstellung, F1 stabil ab 2.0. B7 kam
 bei der ersten API-Baseline dazu. H1 ist mit der Baseline, dem Beispiel-Check und den
-Stabilitätsregeln im README umgesetzt.
+Stabilitätsregeln im README umgesetzt. H2 (1.8.0, nur Swift) bringt A1–A4, B1, C1, C4 (ohne `Codable`), C6, D1,
+G1, G3 und G8.
+
+Zwei Abweichungen beim Umsetzen: G2 (`async`) geht nicht additiv, weil eine gleichnamige
+`async`-Überladung jeden bestehenden Aufruf aus einem `async`-Kontext zu „expression is 'async' but
+is not marked with 'await'" macht; es wandert nach 2.0. G4 (`TypstProject(directory:)`) entfällt
+vorerst: TypstDocs' Ordnermodell (Hauptdatei-Wahl, Paketordner, Fonts) ist reicher als ein
+Engine-Lader und gehört in Swift-DocStudio `ProjectFiles`. Die Punkte, die eine neue Bridge
+brauchen (D2, E2, G5–G7), kommen mit dem nächsten Bridge-Release.
 
 ## A. Namen
 

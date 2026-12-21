@@ -1,4 +1,4 @@
-import CTypstBridge
+internal import CTypstBridge
 import Foundation
 
 /// An immutable set of font files that is parsed once and reused across compiles.
@@ -36,7 +36,17 @@ public struct TypstFontSet: Sendable, Hashable {
     /// - Parameter data: The font files, in search order.
     /// - Throws: ``TypstError/Code/invalidRequest`` if a file contains no
     ///   readable font face.
+    @available(*, deprecated, renamed: "init(fonts:)")
     public init(data: [Data]) throws {
+        try self.init(fonts: data)
+    }
+
+    /// Parses OpenType, TrueType or collection font files.
+    /// - Parameter fonts: The font files, in search order.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if a file contains no
+    ///   readable font face.
+    public init(fonts: [Data]) throws {
+        let data = fonts
         var joined = Data()
         var offsets: [Int] = []
         for font in data {

@@ -23,7 +23,7 @@ Create the font set once, for example when the document opens, and use it for
 every revision:
 
 ```swift
-let fonts = try TypstFontSet(data: [interRegular, interBold, jetBrainsMono])
+let fonts = try TypstFontSet(fonts: [interRegular, interBold, jetBrainsMono])
 
 func render(_ source: String) throws -> TypstCompileResult {
     let project = TypstProject(main: "main.typ", files: ["main.typ": .text(source)], fonts: fonts)

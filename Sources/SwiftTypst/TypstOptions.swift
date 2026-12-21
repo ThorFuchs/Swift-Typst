@@ -144,7 +144,12 @@ public struct TypstResourceLimits: Sendable, Equatable {
 
 /// Options for a single compilation.
 public struct TypstCompileOptions: Sendable, Equatable {
-    /// String-valued inputs visible through Typst's `sys.inputs`.
+    /// String-valued inputs visible through Typst's `sys.inputs`, in
+    /// addition to ``TypstProject/inputs``.
+    ///
+    /// Prefer ``TypstProject/inputs``: inputs belong to the project, and a
+    /// ``TypstSession`` fixes them when it is created. A key in both must
+    /// have the same value.
     public var inputs: [String: String]
     /// The clock made available to the document.
     public var clock: TypstClock
@@ -172,7 +177,32 @@ public struct TypstCompileOptions: Sendable, Equatable {
     /// A token that cancels the compile between its phases.
     public var cancellation: TypstCancellationToken?
 
-    /// Creates settings for one compile.
+    /// Creates settings for one compile. Inputs go in ``TypstProject/inputs``.
+    /// - Parameters:
+    ///   - clock: The time exposed to the document.
+    ///   - pdf: PDF export settings.
+    ///   - limits: Optional supplied-resource and output byte limits.
+    ///   - cacheRetention: Memoization generations kept after the compile.
+    ///   - labels: Labels whose elements are located after layout.
+    ///   - cancellation: A token that cancels the compile between phases.
+    public init(
+        clock: TypstClock = .system,
+        pdf: TypstPDFOptions = .init(),
+        limits: TypstResourceLimits = .init(),
+        cacheRetention: Int? = 10,
+        labels: [String] = [],
+        cancellation: TypstCancellationToken? = nil
+    ) {
+        self.inputs = [:]
+        self.clock = clock
+        self.pdf = pdf
+        self.limits = limits
+        self.cacheRetention = cacheRetention
+        self.labels = labels
+        self.cancellation = cancellation
+    }
+
+    /// Creates settings for one compile, with inputs.
     /// - Parameters:
     ///   - inputs: Values made available through Typst's `sys.inputs`.
     ///   - clock: The time exposed to the document.
@@ -181,8 +211,9 @@ public struct TypstCompileOptions: Sendable, Equatable {
     ///   - cacheRetention: Memoization generations kept after the compile.
     ///   - labels: Labels whose elements are located after layout.
     ///   - cancellation: A token that cancels the compile between phases.
+    @available(*, deprecated, message: "Put inputs in TypstProject.inputs")
     public init(
-        inputs: [String: String] = [:],
+        inputs: [String: String],
         clock: TypstClock = .system,
         pdf: TypstPDFOptions = .init(),
         limits: TypstResourceLimits = .init(),

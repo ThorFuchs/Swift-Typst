@@ -3,7 +3,7 @@ import Testing
 @testable import SwiftTypst
 
 @Test func compilesOneShotPDF() throws {
-    let result = try TypstCompiler().compilePDF("= Hello from Swift\n")
+    let result = try TypstCompiler().compile("= Hello from Swift\n")
     #expect(result.pdf.starts(with: Data("%PDF-".utf8)))
     #expect(result.pageCount == 1)
     #expect(result.documentPageCount == 1)
@@ -12,7 +12,7 @@ import Testing
 
 @Test func reportsSourceDiagnostics() throws {
     do {
-        _ = try TypstCompiler().compilePDF("Hello 🐎\n#let x = (")
+        _ = try TypstCompiler().compile("Hello 🐎\n#let x = (")
         Issue.record("Invalid source compiled successfully")
     } catch let error as TypstError {
         #expect(error.code == .compilationFailed)
@@ -37,9 +37,10 @@ import Testing
             = #greeting
             """),
             "chapter.typ": .text("#let greeting = [Hello from an import]"),
-        ]
+        ],
+        inputs: ["customer": "Rhoe"]
     )
-    let result = try TypstCompiler().compilePDF(project, options: .init(inputs: ["customer": "Rhoe"]))
+    let result = try TypstCompiler().compile(project)
     #expect(result.pageCount == 1)
     #expect(result.pdf.starts(with: Data("%PDF-".utf8)))
 }
@@ -73,7 +74,7 @@ import Testing
         ],
         packages: [package]
     )
-    let result = try TypstCompiler().compilePDF(project)
+    let result = try TypstCompiler().compile(project)
     #expect(result.pageCount == 1)
     #expect(result.pdf.starts(with: Data("%PDF-".utf8)))
 }
@@ -81,14 +82,14 @@ import Testing
 @Test func selectsPagesAndKeepsDocumentCount() throws {
     let source = "First page\n#pagebreak()\nSecond page"
     let options = TypstCompileOptions(pdf: .init(tagged: false, pages: [.page(2)]))
-    let result = try TypstCompiler().compilePDF(source, options: options)
+    let result = try TypstCompiler().compile(source, options: options)
     #expect(result.documentPageCount == 2)
     #expect(result.pageCount == 1)
 }
 
 @Test func taggedPDFRejectsPageSelection() throws {
     do {
-        _ = try TypstCompiler().compilePDF("Hello", options: .init(pdf: .init(pages: [.page(1)])))
+        _ = try TypstCompiler().compile("Hello", options: .init(pdf: .init(pages: [.page(1)])))
         Issue.record("Tagged PDF with page selection was accepted")
     } catch let error as TypstError {
         #expect(error.code == .exportFailed)
@@ -99,7 +100,7 @@ import Testing
 @Test func usesFixedClock() throws {
     let source = "#assert.eq(datetime.today(offset: 0), datetime(year: 1970, month: 1, day: 1))"
     let options = TypstCompileOptions(clock: .fixed(Date(timeIntervalSince1970: 0), localOffsetSeconds: 0))
-    let result = try TypstCompiler().compilePDF(source, options: options)
+    let result = try TypstCompiler().compile(source, options: options)
     #expect(result.pageCount == 1)
 }
 
@@ -109,13 +110,13 @@ import Testing
     #assert.eq(datetime.today(offset: duration(minutes: 330)), datetime(year: 1970, month: 1, day: 1))
     """
     let options = TypstCompileOptions(clock: .fixed(Date(timeIntervalSince1970: 0), localOffsetSeconds: -1800))
-    #expect(try TypstCompiler().compilePDF(source, options: options).pageCount == 1)
+    #expect(try TypstCompiler().compile(source, options: options).pageCount == 1)
 }
 
 @Test func rejectsInvalidFontData() throws {
     let project = TypstProject(main: "main.typ", files: ["main.typ": .text("Hi")], fonts: [Data([0, 1, 2])])
     do {
-        _ = try TypstCompiler().compilePDF(project)
+        _ = try TypstCompiler().compile(project)
         Issue.record("Invalid font bytes were accepted")
     } catch let error as TypstError {
         #expect(error.code == .invalidRequest)
@@ -126,14 +127,14 @@ import Testing
     let compiler = TypstCompiler()
     for limits in [TypstResourceLimits(maximumResourceBytes: 2), TypstResourceLimits(maximumPDFBytes: 10)] {
         do {
-            _ = try compiler.compilePDF("hello", options: .init(limits: limits))
+            _ = try compiler.compile("hello", options: .init(limits: limits))
             Issue.record("Limit was not enforced")
         } catch let error as TypstError {
             #expect(error.code == .resourceLimitExceeded)
         }
     }
     do {
-        _ = try compiler.compilePDF("hello", options: .init(limits: .init(maximumPDFBytes: -1)))
+        _ = try compiler.compile("hello", options: .init(limits: .init(maximumPDFBytes: -1)))
         Issue.record("Invalid limit was accepted")
     } catch let error as TypstError {
         #expect(error.code == .invalidRequest)
@@ -142,9 +143,9 @@ import Testing
 
 @Test func rejectsUnsafePathsAndIncompatibleStandards() throws {
     let project = TypstProject(main: "../main.typ", files: ["../main.typ": .text("hello")])
-    #expect(throws: TypstError.self) { try TypstCompiler().compilePDF(project) }
+    #expect(throws: TypstError.self) { try TypstCompiler().compile(project) }
     do {
-        _ = try TypstCompiler().compilePDF("hello", options: .init(pdf: .init(standards: [.pdf14, .pdf20])))
+        _ = try TypstCompiler().compile("hello", options: .init(pdf: .init(standards: [.pdf14, .pdf20])))
         Issue.record("Incompatible PDF standards were accepted")
     } catch let error as TypstError {
         #expect(error.code == .invalidRequest)
@@ -153,7 +154,7 @@ import Testing
 
 @Test func reportsMissingImport() throws {
     do {
-        _ = try TypstCompiler().compilePDF("#include \"missing.typ\"")
+        _ = try TypstCompiler().compile("#include \"missing.typ\"")
         Issue.record("Missing file was accepted")
     } catch let error as TypstError {
         #expect(error.code == .compilationFailed)
@@ -162,28 +163,28 @@ import Testing
 }
 
 @Test func returnsWarningsForMissingFont() throws {
-    let result = try TypstCompiler().compilePDF("#set text(font: \"SwiftTypstMissingFontForTest\")\nHello")
+    let result = try TypstCompiler().compile("#set text(font: \"SwiftTypstMissingFontForTest\")\nHello")
     #expect(result.warnings.contains { $0.severity == .warning && $0.message.contains("font") })
 }
 
 @Test func usesBundledSTIXForDefaultMath() throws {
-    let result = try TypstCompiler().compilePDF("Formula: $ sum_(i=1)^n i = n(n+1)/2 $")
+    let result = try TypstCompiler().compile("Formula: $ sum_(i=1)^n i = n(n+1)/2 $")
     #expect(result.warnings.isEmpty)
     #expect(result.pdf.range(of: Data("STIXTwoMath".utf8)) != nil)
 }
 
 @Test func usesBundledSTIXTextAndWarnsForMissingNewCM() throws {
     let compiler = TypstCompiler()
-    let stix = try compiler.compilePDF("#set text(font: \"STIX Two Text\")\nNormal, *bold* and _italic_ text.")
+    let stix = try compiler.compile("#set text(font: \"STIX Two Text\")\nNormal, *bold* and _italic_ text.")
     #expect(stix.warnings.isEmpty)
     #expect(stix.pdf.range(of: Data("STIXTwoText".utf8)) != nil)
-    let missing = try compiler.compilePDF("#set text(font: \"New Computer Modern\")\nRegular text")
+    let missing = try compiler.compile("#set text(font: \"New Computer Modern\")\nRegular text")
     #expect(missing.warnings.contains { $0.message.localizedCaseInsensitiveContains("font") })
 }
 
 @Test func documentMathRuleOverridesBundledDefault() throws {
     let source = "#show math.equation: set text(font: \"STIX Two Text\")\n$ x^2 + y^2 $"
-    let result = try TypstCompiler().compilePDF(source)
+    let result = try TypstCompiler().compile(source)
     #expect(result.warnings.contains { $0.message.contains("not designed for math") })
 }
 
@@ -195,7 +196,7 @@ import Testing
     let source = "#set text(font: \"STIX Two Math\")\n#show math.equation: set text(font: \"STIX Two Math\")\n$ x^2 + y^2 $"
     let project = TypstProject(main: "main.typ", files: ["main.typ": .text(source)],
                                fonts: [font], useBundledFonts: false)
-    let result = try TypstCompiler().compilePDF(project)
+    let result = try TypstCompiler().compile(project)
     #expect(result.warnings.isEmpty)
     #expect(result.pdf.range(of: Data("STIXTwoMath".utf8)) != nil)
 }
@@ -211,7 +212,7 @@ import Testing
     ]
     let compiler = TypstCompiler()
     for source in sources {
-        let result = try compiler.compilePDF(source)
+        let result = try compiler.compile(source)
         #expect(result.pageCount == 1)
         #expect(result.warnings.isEmpty)
         #expect(result.pdf.range(of: Data("STIXTwoMath".utf8)) != nil)
@@ -224,7 +225,7 @@ import Testing
         "broken.typ": .text("#let x = ("),
     ])
     do {
-        _ = try TypstCompiler().compilePDF(project)
+        _ = try TypstCompiler().compile(project)
         Issue.record("Invalid imported source compiled successfully")
     } catch let error as TypstError {
         #expect(error.diagnostics.contains { $0.severity == .error && $0.range?.path == "broken.typ" })
@@ -236,7 +237,7 @@ import Testing
     try await withThrowingTaskGroup(of: Int.self) { group in
         for index in 0..<2 {
             group.addTask {
-                let result = try compiler.compilePDF("= Document \(index)")
+                let result = try compiler.compile("= Document \(index)")
                 return result.pageCount
             }
         }

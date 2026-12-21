@@ -19,7 +19,7 @@ func liveUniverseResolvesRealPackages() async throws {
     #import "@preview/cetz:\(cetz)": canvas, draw
     #canvas({ draw.circle((0, 0)) })
     """
-    let session = try TypstSession(TypstProject(main: "main.typ", files: ["main.typ": .text(text)]), options: .init(clock: .unavailable))
+    let session = try TypstSession(TypstProject(main: "main.typ", files: ["main.typ": .text(text)]), clock: .unavailable)
     let resolution = try await universe.resolve(session)
     #expect(resolution.isComplete, "\(resolution.unresolved)")
     #expect(try session.compile().pdf.starts(with: Data("%PDF".utf8)))

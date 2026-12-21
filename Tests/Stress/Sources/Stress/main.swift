@@ -14,7 +14,7 @@ struct ProbeFailure: Error, CustomStringConvertible {
 
 func check(_ source: String, shouldFail: Bool) throws {
     do {
-        let result = try TypstCompiler().compilePDF(source)
+        let result = try TypstCompiler().compile(source)
         if shouldFail || !result.pdf.starts(with: Data("%PDF-".utf8)) { throw ProbeFailure(description: "unexpected result") }
     } catch let error as TypstError {
         if !shouldFail || error.diagnostics.isEmpty { throw ProbeFailure(description: "unexpected error: \(error)") }
@@ -123,7 +123,7 @@ func fontBenchmark(paths: [String]) throws {
     let files: [String: TypstFile] = ["main.typ": .text(source)]
     let raw = try time(TypstProject(main: "main.typ", files: files, fonts: data))
     let start = Date()
-    let set = try TypstFontSet(data: data)
+    let set = try TypstFontSet(fonts: data)
     let creation = Date().timeIntervalSince(start) * 1000
     let shared = try time(TypstProject(main: "main.typ", files: files, fonts: set))
     print(String(format: "fonts (%d files, %.1f MB): [Data] %.2f ms per compile; TypstFontSet %.2f ms per compile (created once in %.1f ms)",

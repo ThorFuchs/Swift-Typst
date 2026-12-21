@@ -1,26 +1,40 @@
 import Foundation
 
 /// A zero-based, half-open UTF-8 byte range in a virtual file.
-public struct TypstSourceRange: Sendable, Equatable, Codable {
+public struct TypstSourceRange: Sendable, Hashable, Codable {
     /// The virtual source path, including package identity when applicable.
     public let path: String
     /// The inclusive start offset in UTF-8 bytes.
     public let start: Int
     /// The exclusive end offset in UTF-8 bytes.
     public let end: Int
+
+    /// Creates a range.
+    /// - Parameters:
+    ///   - path: The virtual source path.
+    ///   - start: The inclusive start offset in UTF-8 bytes.
+    ///   - end: The exclusive end offset in UTF-8 bytes.
+    public init(path: String, start: Int, end: Int) {
+        self.path = path
+        self.start = start
+        self.end = end
+    }
+
+    /// The offsets as a range, `start..<end`.
+    public var offsets: Range<Int> { start..<end }
 }
 
 /// A compiler warning or error, including upstream hints and trace messages.
-public struct TypstDiagnostic: Sendable, Equatable, Decodable {
+public struct TypstDiagnostic: Sendable, Hashable, Decodable {
     /// A warning or error emitted by the Typst engine.
-    public enum Severity: String, Sendable, Decodable {
+    public enum Severity: String, Sendable, Hashable, Decodable {
         /// A fatal diagnostic that prevented a successful result.
         case error
         /// A non-fatal diagnostic reported with the result.
         case warning
     }
     /// An upstream hint or trace point, optionally associated with a source range.
-    public struct Note: Sendable, Equatable, Decodable {
+    public struct Note: Sendable, Hashable, Decodable {
         /// The human-readable hint or trace message.
         public let message: String
         /// The virtual source path, when available.
@@ -29,6 +43,17 @@ public struct TypstDiagnostic: Sendable, Equatable, Decodable {
         public let start: Int?
         /// The exclusive UTF-8 byte offset, when available.
         public let end: Int?
+
+        /// Creates a note.
+        /// - Parameters:
+        ///   - message: The human-readable hint or trace message.
+        ///   - range: The source range, when known.
+        public init(message: String, range: TypstSourceRange? = nil) {
+            self.message = message
+            self.path = range?.path
+            self.start = range?.start
+            self.end = range?.end
+        }
 
         /// A range when the path and both offsets are available.
         public var range: TypstSourceRange? {
@@ -50,6 +75,30 @@ public struct TypstDiagnostic: Sendable, Equatable, Decodable {
     public let hints: [Note]
     /// Trace entries describing the diagnostic's context.
     public let trace: [Note]
+
+    /// Creates a diagnostic, for tests and for tools that report their own
+    /// problems next to Typst's.
+    /// - Parameters:
+    ///   - severity: The diagnostic's severity.
+    ///   - message: The human-readable message.
+    ///   - range: The source range, when known.
+    ///   - hints: Additional hints.
+    ///   - trace: Trace entries describing the context.
+    public init(
+        severity: Severity,
+        message: String,
+        range: TypstSourceRange? = nil,
+        hints: [Note] = [],
+        trace: [Note] = []
+    ) {
+        self.severity = severity
+        self.message = message
+        self.path = range?.path
+        self.start = range?.start
+        self.end = range?.end
+        self.hints = hints
+        self.trace = trace
+    }
 
     /// A range when the path and both offsets are available.
     public var range: TypstSourceRange? {
@@ -106,6 +155,7 @@ public struct TypstError: Error, Sendable, CustomStringConvertible {
 }
 
 /// The PDF and warnings produced by one compilation.
+@available(*, deprecated, message: "Use TypstCompileResult from compile(_:options:)")
 public struct TypstPDFResult: Sendable {
     /// The exported PDF bytes.
     public let pdf: Data

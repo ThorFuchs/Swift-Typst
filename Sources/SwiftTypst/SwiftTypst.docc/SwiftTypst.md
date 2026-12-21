@@ -13,7 +13,7 @@ and structured warnings; failures carry structured diagnostics.
 import Foundation
 import SwiftTypst
 
-let result = try TypstCompiler().compilePDF("= Hello, Typst!")
+let result = try TypstCompiler().compile("= Hello, Typst!")
 try result.pdf.write(to: URL(fileURLWithPath: "hello.pdf"))
 ```
 
@@ -35,7 +35,6 @@ it reports missing packages so the caller can supply them (see <doc:Packages>).
 - <doc:GettingStarted>
 - ``TypstCompiler``
 - ``TypstCompileResult``
-- ``TypstPDFResult``
 
 ### Documents and resources
 
@@ -58,6 +57,7 @@ it reports missing packages so the caller can supply them (see <doc:Packages>).
 - <doc:RepeatedCompilation>
 - <doc:EditingSessions>
 - ``TypstSession``
+- ``TypstSession/Update``
 - ``TypstLabelPosition``
 - ``TypstJSON``
 - ``TypstCancellationToken``
@@ -66,7 +66,7 @@ it reports missing packages so the caller can supply them (see <doc:Packages>).
 
 - ``TypstCompletions``
 - ``TypstCompletion``
-- ``TypstTooltip``
+- ``TypstHover``
 - ``TypstDefinition``
 - ``TypstJump``
 - ``TypstDocumentPosition``
@@ -76,6 +76,7 @@ it reports missing packages so the caller can supply them (see <doc:Packages>).
 - ``TypstHTMLDocument``
 - ``TypstLabel``
 - ``TypstCursorSide``
+- ``TypstSourceMap``
 
 ### Configuration
 
@@ -93,3 +94,7 @@ it reports missing packages so the caller can supply them (see <doc:Packages>).
 - ``TypstError``
 - ``TypstDiagnostic``
 - ``TypstSourceRange``
+
+### Deprecated
+
+- ``TypstPDFResult``

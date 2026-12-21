@@ -46,10 +46,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             let message = await Task.detached {
                 do {
                     let compiler = TypstCompiler()
-                    let pdf = try compiler.compilePDF("= iOS SwiftPM Consumer").pdf
+                    let pdf = try compiler.compile("= iOS SwiftPM Consumer").pdf
                     guard pdf.starts(with: Data("%PDF-".utf8)) else { return "INVALID PDF" }
                     do {
-                        _ = try compiler.compilePDF("#let x = (")
+                        _ = try compiler.compile("#let x = (")
                         return "INVALID SOURCE ACCEPTED"
                     } catch let error as TypstError {
                         return "SWIFTPM SUCCESS\nPDF: \(pdf.count) bytes\n\(error.description)"

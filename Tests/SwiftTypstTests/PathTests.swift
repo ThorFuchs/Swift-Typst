@@ -20,7 +20,7 @@ import Testing
         "main.typ": .text("#set page(width: 14cm, height: 10cm, margin: 1cm)\n#image(\"paths.svg\", width: 12cm)"),
         "paths.svg": .bytes(Data(svg.utf8)),
     ])
-    let result = try TypstCompiler().compilePDF(project)
+    let result = try TypstCompiler().compile(project)
     #expect(result.pageCount == 1)
     #expect(result.warnings.isEmpty)
     #expect(result.pdf.starts(with: Data("%PDF-".utf8)))
