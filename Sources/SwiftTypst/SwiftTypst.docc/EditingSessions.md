@@ -12,8 +12,8 @@ the source and the preview come from the same engine that renders the preview.
 
 ```swift
 let session = try TypstSession(
-    TypstProject(main: "main.typ", files: ["main.typ": .text(text)], fonts: fonts),
-    options: .init(inputs: ["theme": "dark"])
+    TypstProject(main: "main.typ", files: ["main.typ": .text(text)], fonts: fonts,
+                 inputs: ["theme": "dark"])
 )
 
 // On every edit:
@@ -45,13 +45,13 @@ one finished doesn't replace the newer layout.
 - ``TypstSession/completions(in:at:explicit:)`` returns candidates and the
   offset where the text to replace starts. ``TypstCompletion/apply`` can contain
   snippet placeholders such as `${body}`.
-- ``TypstSession/tooltip(in:at:side:)`` describes the item under the cursor,
+- ``TypstSession/hover(in:at:side:)`` describes the item under the cursor,
   including computed values such as `42` for `#answer`.
 - ``TypstSession/definition(in:at:side:)`` finds a binding in a project or
   package file, an imported file, or a standard library item.
 - ``TypstSession/jump(page:x:y:)`` maps a click in the preview to a source
   offset, a link or another position in the document.
-- ``TypstSession/documentPositions(in:at:)`` maps a cursor to where its text
+- ``TypstSession/previewPositions(in:at:)`` maps a cursor to where its text
   appears in the preview.
 - ``TypstSession/semanticTokens(in:)`` classifies the source with Typst's own
   parser, using the class names of Typst's HTML highlighter.

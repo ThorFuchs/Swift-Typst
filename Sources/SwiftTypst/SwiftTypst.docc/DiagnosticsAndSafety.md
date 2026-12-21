@@ -4,7 +4,7 @@ Inspect structured warnings and errors, and understand the wrapper's limits.
 
 ## Handle diagnostics
 
-Successful compiles expose warnings through ``TypstPDFResult/warnings``.
+Successful compiles expose warnings through ``TypstCompileResult/warnings``.
 Failures throw ``TypstError``, which includes a stable wrapper code and any
 available Typst diagnostics:
 
@@ -12,7 +12,7 @@ available Typst diagnostics:
 import SwiftTypst
 
 do {
-    let result = try TypstCompiler().compilePDF("#let x = (")
+    let result = try TypstCompiler().compile("#let x = (")
     for warning in result.warnings { print(warning.message) }
 } catch let error as TypstError {
     print(error.code.rawValue)

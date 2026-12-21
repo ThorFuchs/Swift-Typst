@@ -1,4 +1,4 @@
-import CTypstBridge
+internal import CTypstBridge
 import Foundation
 
 /// Unpacks Typst package archives (`.tar.gz`, as served by Typst Universe)

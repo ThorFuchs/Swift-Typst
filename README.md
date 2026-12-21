@@ -80,7 +80,7 @@ caches the packages a document imports and hands them to a `TypstSession`; the
 import Foundation
 import SwiftTypst
 
-let result = try TypstCompiler().compilePDF("= Hello, Typst!")
+let result = try TypstCompiler().compile("= Hello, Typst!")
 try result.pdf.write(to: URL(fileURLWithPath: "hello.pdf"))
 print("\(result.pageCount) pages; \(result.warnings.count) warnings")
 ```
@@ -92,9 +92,8 @@ filesystem or network:
 let project = TypstProject(main: "main.typ", files: [
     "main.typ": .text("#import \"chapter.typ\": title\n= #title"),
     "chapter.typ": .text("#let title = [Hello from Swift]"),
-])
-let options = TypstCompileOptions(inputs: ["customer": "Rhoe"])
-let result = try TypstCompiler().compilePDF(project, options: options)
+], inputs: ["customer": "Rhoe"])
+let result = try TypstCompiler().compile(project)
 ```
 
 Additional fonts, in-memory Typst packages, fixed/unavailable clocks, PDF
@@ -129,7 +128,7 @@ Apps that recompile on every edit should reuse a font set, keep the default
 bounded memoization cache, and can locate source blocks in the layout:
 
 ```swift
-let fonts = try TypstFontSet(data: [interRegular, interBold])   // parsed once
+let fonts = try TypstFontSet(fonts: [interRegular, interBold])   // parsed once
 let project = TypstProject(main: "main.typ", files: ["main.typ": .text(source)], fonts: fonts)
 let token = TypstCancellationToken()                            // token.cancel() from elsewhere
 let result = try TypstCompiler().compile(project, options: .init(
@@ -167,7 +166,7 @@ let session = try TypstSession(project)
 try session.setSource(text, at: "main.typ")             // incremental reparse
 let preview = try session.compile(options: .init(cancellation: token))
 let items = try session.completions(at: cursor)         // UTF-8 byte offsets
-let hover = try session.tooltip(at: cursor)             // .code("42"), .text(…)
+let hover = try session.hover(at: cursor)               // .code("42"), .text(…)
 let target = try session.definition(at: cursor)         // source range or std item
 let jump = try session.jump(page: 1, x: 72, y: 120)     // preview click → source
 let tokens = try session.semanticTokens()               // parser highlighting

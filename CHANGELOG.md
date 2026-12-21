@@ -3,15 +3,56 @@
 All notable changes to Swift-Typst. Versions refer to the Swift package; the
 prebuilt bridge is published under a matching `bridge-v…` release tag.
 
-## Unreleased
+## Unreleased (planned 1.8.0)
 
-Tooling and documentation only; the API, the bridge and Typst 0.15.1 are
-unchanged. This is step H1 of the [API review before 2.0](Documentation/API-REVIEW-2.0.md).
+Steps H1 and H2 of the [API review before 2.0](Documentation/API-REVIEW-2.0.md):
+tooling, and the new names and types beside the old ones. Everything is
+additive and source-compatible; old names are deprecated and stay until 2.0.
+Swift only: the bridge, its C API and Typst 0.15.1 are unchanged, so the
+release can keep the `bridge-v1.7.0` assets.
 
-### Added
+### Added (API)
+
+- `TypstSourceMap` converts the UTF-8 offsets of every Swift-Typst result to
+  UTF-16 offsets (text views, `NSRange`) and to LSP line/column positions and
+  back (G1).
+- `TypstSession.apply(_:)` with `TypstSession.Update` applies several file and
+  package changes at once; if one is invalid, none is applied (G3).
+- `TypstProject.inputs`: `sys.inputs` belong to the project now (D1). The new
+  `TypstSession.init(_:clock:limits:)` takes only what a session uses.
+- Ranges as values (C1, A4): `TypstSemanticToken.range`, `TypstHeading.range`
+  and `titleRange`, `TypstCompletions.replacementRange` (with `cursor`),
+  `TypstFix.Edit.range`, `TypstSourceRange.offsets`.
+- `TypstLabelPosition.position` (C6).
+- Public initializers for `TypstSourceRange`, `TypstDiagnostic`,
+  `TypstDiagnostic.Note` and `TypstDocumentPosition`; `Hashable` for these and
+  for `TypstDiagnostic.Severity` (C4).
+
+### Deprecated
+
+| Old (1.7) | New (1.8) |
+|---|---|
+| `TypstCompiler.compilePDF(_:options:)` (both), `TypstPDFResult` | `compile(_:options:)`, `TypstCompileResult` (B1) |
+| `TypstSession.tooltip(in:at:side:)`, `TypstTooltip` | `hover(in:at:side:)`, `TypstHover` (A2) |
+| `TypstSession.documentPositions(in:at:)` | `previewPositions(in:at:)` (A1) |
+| `TypstFontSet(data:)` | `TypstFontSet(fonts:)` (A3) |
+| `TypstSession.init(_:options:)` | `TypstSession.init(_:clock:limits:)` with `TypstProject.inputs` (D1) |
+| `TypstCompileOptions(inputs:…)` | `TypstProject(…, inputs:)`; `TypstCompileOptions(clock:…)` (D1) |
+
+`TypstSession.init(_:options:)` now needs its `options:` argument;
+`TypstSession(project)` calls the new initializer. Inputs from
+`TypstProject.inputs` and `TypstCompileOptions.inputs` are merged; a key with
+two different values throws `invalidRequest`.
+
+### Changed
+
+- `CTypstBridge` is imported `internal` (G8): its C functions can't leak into
+  client code.
+
+### Added (tooling)
 
 - Public API baseline: `Tools/API/api.py` records the public API of
-  `SwiftTypst` (521 lines) and `SwiftTypstUniverse` (127 lines) per platform
+  `SwiftTypst` (566 lines with 1.8.0) and `SwiftTypstUniverse` (127 lines) per platform
   in `Documentation/API`. CI fails on any difference and on public
   declarations without documentation of their parameters, result or errors.
 - `Scripts/doc-examples.py` compiles every Swift example of the README, the

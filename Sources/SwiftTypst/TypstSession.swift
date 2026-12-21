@@ -1,4 +1,4 @@
-import CTypstBridge
+internal import CTypstBridge
 import Foundation
 
 /// A long-lived Typst project for editors: sources are updated incrementally,
@@ -29,12 +29,32 @@ public final class TypstSession: @unchecked Sendable {
     private let fontStorage: TypstFontSet.Storage?
 
     /// Creates a session from a project snapshot.
+    ///
+    /// The session's `sys.inputs` are ``TypstProject/inputs``.
+    /// - Parameters:
+    ///   - project: The entry point, its in-memory resources and its inputs.
+    ///   - clock: The clock for compiles that don't pass one; ``setClock(_:)`` changes it.
+    ///   - limits: Bounds for the project's bytes and for exported PDFs.
+    /// - Throws: A ``TypstError`` if the project is invalid.
+    public convenience init(_ project: TypstProject, clock: TypstClock = .system, limits: TypstResourceLimits = .init()) throws {
+        try self.init(project, settings: TypstCompileOptions(clock: clock, limits: limits))
+    }
+
+    /// Creates a session from a project snapshot and compile options, of
+    /// which only the inputs, the clock and the limits are used.
     /// - Parameters:
     ///   - project: The entry point and its in-memory resources.
     ///   - options: Settings fixed for the session's lifetime: inputs,
     ///     the initial clock and resource limits for the project bytes.
-    /// - Throws: A ``TypstError`` if the project is invalid.
-    public init(_ project: TypstProject, options: TypstCompileOptions = .init()) throws {
+    /// - Throws: A ``TypstError`` if the project is invalid, or if
+    ///   ``TypstProject/inputs`` and the options' inputs give one key
+    ///   different values.
+    @available(*, deprecated, message: "Put inputs in TypstProject.inputs and use init(_:clock:limits:)")
+    public convenience init(_ project: TypstProject, options: TypstCompileOptions) throws {
+        try self.init(project, settings: options)
+    }
+
+    private init(_ project: TypstProject, settings options: TypstCompileOptions) throws {
         var request = try TypstCompiler.encodeRequest(project, options: options)
         let blobLength = request.blob.count
         if request.blob.isEmpty { request.blob.append(0) }
@@ -58,7 +78,7 @@ public final class TypstSession: @unchecked Sendable {
         self.handle = handle
         self.fontStorage = fontStorage
         self.main = project.main
-        self.inputs = options.inputs
+        self.inputs = request.inputs
     }
 
     deinit { swift_typst_session_free(handle) }
@@ -74,7 +94,7 @@ public final class TypstSession: @unchecked Sendable {
     ///   one, or the whole text for a new file.
     @discardableResult
     public func setSource(_ text: String, at path: String) throws -> Range<Int> {
-        let reply = try update([.init(kind: "setSource", path: path, text: text)], blob: Data())
+        let reply = try send([.setSource(text, at: path)])
         guard let edit = reply.edits.first else { return 0..<text.utf8.count }
         return edit.start..<edit.end
     }
@@ -85,8 +105,7 @@ public final class TypstSession: @unchecked Sendable {
     ///   - path: The project-relative path of the file.
     /// - Throws: ``TypstError/Code/invalidRequest`` if the path is invalid.
     public func setFile(_ file: TypstFile, at path: String) throws {
-        let data = file.data
-        try update([.init(kind: "setFile", path: path, offset: 0, length: data.count)], blob: data)
+        try apply([.setFile(file, at: path)])
     }
 
     /// Removes a file. The entry point can't be removed.
@@ -94,7 +113,7 @@ public final class TypstSession: @unchecked Sendable {
     /// - Throws: ``TypstError/Code/invalidRequest`` if the path is invalid
     ///   or is the entry point.
     public func removeFile(at path: String) throws {
-        try update([.init(kind: "removeFile", path: path)], blob: Data())
+        try apply([.removeFile(at: path)])
     }
 
     /// Sets the clock used by later compiles that don't pass one.
@@ -117,26 +136,14 @@ public final class TypstSession: @unchecked Sendable {
     /// - Throws: ``TypstError/Code/invalidRequest`` if the name is not a
     ///   valid spec, the package has no files, or a path is invalid.
     public func setPackage(_ package: TypstPackage) throws {
-        var blob = Data()
-        var files: [PackageFileRange] = []
-        for (path, file) in package.files.sorted(by: { $0.key < $1.key }) {
-            let data = file.data
-            files.append(.init(path: path, offset: blob.count, length: data.count))
-            blob.append(data)
-        }
-        var update = UpdateRequest(kind: "setPackage")
-        update.spec = package.name
-        update.files = files
-        try self.update([update], blob: blob)
+        try apply([.setPackage(package)])
     }
 
     /// Removes all files of a package.
     /// - Parameter spec: The package to remove.
     /// - Throws: ``TypstError/Code/invalidRequest`` if the package isn't loaded.
     public func removePackage(_ spec: TypstPackageSpec) throws {
-        var update = UpdateRequest(kind: "removePackage")
-        update.spec = spec.description
-        try self.update([update], blob: Data())
+        try apply([.removePackage(spec)])
     }
 
     /// Sets the packages offered when completing `#import "@`. Without
@@ -147,6 +154,34 @@ public final class TypstSession: @unchecked Sendable {
         var update = UpdateRequest(kind: "setPackageIndex")
         update.entries = entries.map { .init(spec: $0.spec.description, description: $0.description) }
         try self.update([update], blob: Data())
+    }
+
+    /// Applies several updates at once: either all of them or, if one is
+    /// invalid, none.
+    ///
+    /// Use it for changes that must not be compiled half done, such as
+    /// renaming a file (``Update/removeFile(at:)`` and ``Update/setSource(_:at:)``)
+    /// or replacing a folder of images.
+    ///
+    /// ```swift
+    /// try session.apply([
+    ///     .removeFile(at: "intro.typ"),
+    ///     .setSource("= Introduction", at: "chapters/intro.typ"),
+    ///     .setSource(#"#include "chapters/intro.typ""#, at: "main.typ"),
+    /// ])
+    /// ```
+    /// - Parameter updates: The updates, applied in order.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if any update is invalid;
+    ///   the session is then unchanged.
+    public func apply(_ updates: [Update]) throws {
+        try send(updates)
+    }
+
+    @discardableResult
+    private func send(_ updates: [Update]) throws -> UpdateReply {
+        var blob = Data()
+        let requests = updates.map { $0.request(&blob) }
+        return try update(requests, blob: blob)
     }
 
     @discardableResult
@@ -215,7 +250,9 @@ public final class TypstSession: @unchecked Sendable {
     /// - Throws: ``TypstError/Code/invalidRequest`` if the path names no
     ///   source or the offset is outside it.
     public func completions(in path: String? = nil, at offset: Int, explicit: Bool = false) throws -> TypstCompletions? {
-        try query(.init(kind: "complete", path: path ?? main, offset: offset, explicit: explicit))
+        var completions: TypstCompletions? = try query(.init(kind: "complete", path: path ?? main, offset: offset, explicit: explicit))
+        completions?.cursor = offset
+        return completions
     }
 
     /// The hover text for the item at a cursor.
@@ -226,8 +263,21 @@ public final class TypstSession: @unchecked Sendable {
     /// - Returns: The text or code to show, or `nil` where there is none.
     /// - Throws: ``TypstError/Code/invalidRequest`` if the path names no
     ///   source or the offset is outside it.
-    public func tooltip(in path: String? = nil, at offset: Int, side: TypstCursorSide = .before) throws -> TypstTooltip? {
+    public func hover(in path: String? = nil, at offset: Int, side: TypstCursorSide = .before) throws -> TypstHover? {
         try query(.init(kind: "tooltip", path: path ?? main, offset: offset, side: side))
+    }
+
+    /// The hover text for the item at a cursor.
+    /// - Parameters:
+    ///   - path: The source file; `nil` is the entry point.
+    ///   - offset: The cursor's UTF-8 offset in that source.
+    ///   - side: Which side of the cursor the item is on.
+    /// - Returns: The text or code to show, or `nil` where there is none.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if the path names no
+    ///   source or the offset is outside it.
+    @available(*, deprecated, renamed: "hover(in:at:side:)")
+    public func tooltip(in path: String? = nil, at offset: Int, side: TypstCursorSide = .before) throws -> TypstHover? {
+        try hover(in: path, at: offset, side: side)
     }
 
     /// Where the item at a cursor is defined.
@@ -255,6 +305,20 @@ public final class TypstSession: @unchecked Sendable {
         try query(.init(kind: "jumpFromClick", page: page, x: x, y: y))
     }
 
+    /// Where the text at a cursor appears in the last laid-out document,
+    /// for scrolling the preview to the cursor; ``jump(page:x:y:)`` goes the
+    /// other way.
+    /// - Parameters:
+    ///   - path: The source file; `nil` is the entry point.
+    ///   - offset: The cursor's UTF-8 offset in that source.
+    /// - Returns: The positions in document order; empty before the first
+    ///   compile or if the text isn't laid out.
+    /// - Throws: ``TypstError/Code/invalidRequest`` if the path names no
+    ///   source or the offset is outside it.
+    public func previewPositions(in path: String? = nil, at offset: Int) throws -> [TypstDocumentPosition] {
+        try query(.init(kind: "jumpFromCursor", path: path ?? main, offset: offset)) ?? []
+    }
+
     /// Where the text at a cursor appears in the last laid-out document.
     /// - Parameters:
     ///   - path: The source file; `nil` is the entry point.
@@ -263,8 +327,9 @@ public final class TypstSession: @unchecked Sendable {
     ///   compile or if the text isn't laid out.
     /// - Throws: ``TypstError/Code/invalidRequest`` if the path names no
     ///   source or the offset is outside it.
+    @available(*, deprecated, renamed: "previewPositions(in:at:)")
     public func documentPositions(in path: String? = nil, at offset: Int) throws -> [TypstDocumentPosition] {
-        try query(.init(kind: "jumpFromCursor", path: path ?? main, offset: offset)) ?? []
+        try previewPositions(in: path, at: offset)
     }
 
     /// Syntax highlighting from Typst's own parser.
@@ -398,6 +463,77 @@ public final class TypstSession: @unchecked Sendable {
     }
 }
 
+extension TypstSession {
+    /// One change to a session's files or packages, for ``TypstSession/apply(_:)``.
+    public struct Update: Sendable {
+        private enum Change: Sendable {
+            case source(String, path: String)
+            case file(TypstFile, path: String)
+            case removeFile(path: String)
+            case package(TypstPackage)
+            case removePackage(TypstPackageSpec)
+        }
+        private let change: Change
+
+        /// Replaces a source file's text, or adds the source.
+        /// - Parameters:
+        ///   - text: The new UTF-8 source text.
+        ///   - path: The project-relative path of the source.
+        /// - Returns: The update.
+        public static func setSource(_ text: String, at path: String) -> Self { .init(change: .source(text, path: path)) }
+
+        /// Adds or replaces a file, such as an image.
+        /// - Parameters:
+        ///   - file: The file's contents.
+        ///   - path: The project-relative path of the file.
+        /// - Returns: The update.
+        public static func setFile(_ file: TypstFile, at path: String) -> Self { .init(change: .file(file, path: path)) }
+
+        /// Removes a file other than the entry point.
+        /// - Parameter path: The project-relative path of the file.
+        /// - Returns: The update.
+        public static func removeFile(at path: String) -> Self { .init(change: .removeFile(path: path)) }
+
+        /// Adds a package, or replaces all files of a package with the same spec.
+        /// - Parameter package: The package and its files.
+        /// - Returns: The update.
+        public static func setPackage(_ package: TypstPackage) -> Self { .init(change: .package(package)) }
+
+        /// Removes all files of a loaded package.
+        /// - Parameter spec: The package to remove.
+        /// - Returns: The update.
+        public static func removePackage(_ spec: TypstPackageSpec) -> Self { .init(change: .removePackage(spec)) }
+
+        fileprivate func request(_ blob: inout Data) -> UpdateRequest {
+            switch change {
+            case .source(let text, let path):
+                return UpdateRequest(kind: "setSource", path: path, text: text)
+            case .file(let file, let path):
+                let data = file.data
+                defer { blob.append(data) }
+                return UpdateRequest(kind: "setFile", path: path, offset: blob.count, length: data.count)
+            case .removeFile(let path):
+                return UpdateRequest(kind: "removeFile", path: path)
+            case .package(let package):
+                var files: [PackageFileRange] = []
+                for (path, file) in package.files.sorted(by: { $0.key < $1.key }) {
+                    let data = file.data
+                    files.append(.init(path: path, offset: blob.count, length: data.count))
+                    blob.append(data)
+                }
+                var request = UpdateRequest(kind: "setPackage")
+                request.spec = package.name
+                request.files = files
+                return request
+            case .removePackage(let spec):
+                var request = UpdateRequest(kind: "removePackage")
+                request.spec = spec.description
+                return request
+            }
+        }
+    }
+}
+
 /// A document exported as HTML by ``TypstSession/html(pretty:)``.
 public struct TypstHTMLDocument: Sendable, Equatable {
     /// The page, starting with `<!DOCTYPE html>`.
@@ -429,6 +565,13 @@ public struct TypstCompletions: Sendable, Equatable, Decodable {
     public let from: Int
     /// The candidates, in the engine's order.
     public let completions: [TypstCompletion]
+    /// The cursor the completions were asked for.
+    public internal(set) var cursor: Int = 0
+
+    /// The UTF-8 range a chosen completion replaces, from ``from`` to the cursor.
+    public var replacementRange: Range<Int> { from..<max(from, cursor) }
+
+    private enum CodingKeys: String, CodingKey { case from, completions }
 }
 
 /// One completion candidate.
@@ -469,8 +612,12 @@ public struct TypstCompletion: Sendable, Equatable, Decodable {
     public let symbol: String?
 }
 
-/// A hover tooltip.
-public enum TypstTooltip: Sendable, Equatable, Decodable {
+/// The deprecated name of ``TypstHover``.
+@available(*, deprecated, renamed: "TypstHover")
+public typealias TypstTooltip = TypstHover
+
+/// The hover text for an item, as ``TypstSession/hover(in:at:side:)`` reports it.
+public enum TypstHover: Sendable, Equatable, Decodable {
     /// Plain text, such as documentation.
     case text(String)
     /// A Typst value or signature, shown as code.
@@ -478,7 +625,7 @@ public enum TypstTooltip: Sendable, Equatable, Decodable {
 
     private enum CodingKeys: String, CodingKey { case kind, value }
 
-    /// Decodes a tooltip from the bridge's JSON representation.
+    /// Decodes a hover text from the bridge's JSON representation.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let value = try container.decode(String.self, forKey: .value)
@@ -509,13 +656,24 @@ public enum TypstDefinition: Sendable, Equatable, Decodable {
 }
 
 /// A point in the laid-out document.
-public struct TypstDocumentPosition: Sendable, Equatable, Decodable {
+public struct TypstDocumentPosition: Sendable, Hashable, Decodable {
     /// The one-based page number.
     public let page: Int
     /// Points from the page's left edge.
     public let x: Double
     /// Points from the page's top edge.
     public let y: Double
+
+    /// Creates a position.
+    /// - Parameters:
+    ///   - page: The one-based page number.
+    ///   - x: Points from the page's left edge.
+    ///   - y: Points from the page's top edge.
+    public init(page: Int, x: Double, y: Double) {
+        self.page = page
+        self.x = x
+        self.y = y
+    }
 }
 
 /// The destination of a click in the document.
@@ -551,6 +709,9 @@ public struct TypstSemanticToken: Sendable, Equatable, Decodable {
     /// `raw`, `label`, `ref`, `heading`, `marker`, `term`, `math-delim`,
     /// `math-op`, `key`, `op`, `num`, `str`, `func`, `pol` or `error`.
     public let tag: String
+
+    /// The token's UTF-8 range, `start..<end`.
+    public var range: Range<Int> { start..<end }
 }
 
 /// A markup heading of a source, as ``TypstSession/outline(in:)`` reports it.
@@ -571,6 +732,11 @@ public struct TypstHeading: Sendable, Equatable, Decodable {
     /// The label right after the heading (`= Intro <intro>`), without the
     /// angle brackets.
     public let label: String?
+
+    /// The heading's UTF-8 range, `start..<end`.
+    public var range: Range<Int> { start..<end }
+    /// The UTF-8 range of the heading's text, `titleStart..<titleEnd`.
+    public var titleRange: Range<Int> { titleStart..<titleEnd }
 }
 
 /// A label of a laid-out document or a bibliography key, as

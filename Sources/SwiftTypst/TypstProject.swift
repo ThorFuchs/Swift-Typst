@@ -49,6 +49,10 @@ public struct TypstProject: Sendable, Equatable {
     public var fontSet: TypstFontSet?
     /// Whether the bundled font collection is available during compilation.
     public var useBundledFonts: Bool
+    /// String-valued inputs visible through Typst's `sys.inputs`.
+    ///
+    /// A ``TypstSession`` fixes them when it is created.
+    public var inputs: [String: String] = [:]
 
     /// Creates a project snapshot for an in-memory compile.
     /// - Parameters:
@@ -57,12 +61,14 @@ public struct TypstProject: Sendable, Equatable {
     ///   - packages: Explicit packages available to the project.
     ///   - fonts: Additional OpenType or TrueType font files.
     ///   - useBundledFonts: Whether to include the built-in font collection.
+    ///   - inputs: Values made available through Typst's `sys.inputs`.
     public init(
         main: String,
         files: [String: TypstFile],
         packages: [TypstPackage] = [],
         fonts: [Data] = [],
-        useBundledFonts: Bool = true
+        useBundledFonts: Bool = true,
+        inputs: [String: String] = [:]
     ) {
         self.main = main
         self.files = files
@@ -70,6 +76,7 @@ public struct TypstProject: Sendable, Equatable {
         self.fonts = fonts
         self.fontSet = nil
         self.useBundledFonts = useBundledFonts
+        self.inputs = inputs
     }
 
     /// Creates a project snapshot that uses a pre-parsed font set.
@@ -79,12 +86,14 @@ public struct TypstProject: Sendable, Equatable {
     ///   - packages: Explicit packages available to the project.
     ///   - fonts: Fonts parsed once and shared across compiles.
     ///   - useBundledFonts: Whether to include the built-in font collection.
+    ///   - inputs: Values made available through Typst's `sys.inputs`.
     public init(
         main: String,
         files: [String: TypstFile],
         packages: [TypstPackage] = [],
         fonts: TypstFontSet,
-        useBundledFonts: Bool = true
+        useBundledFonts: Bool = true,
+        inputs: [String: String] = [:]
     ) {
         self.main = main
         self.files = files
@@ -92,5 +101,6 @@ public struct TypstProject: Sendable, Equatable {
         self.fonts = []
         self.fontSet = fonts
         self.useBundledFonts = useBundledFonts
+        self.inputs = inputs
     }
 }

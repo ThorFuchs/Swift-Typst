@@ -11,31 +11,31 @@ private func bundledFont(_ name: String) throws -> Data {
 
 @Test func fontSetIsReusableAndComparesByContent() throws {
     let data = try bundledFont("STIXTwoText-Regular.otf")
-    let fonts = try TypstFontSet(data: [data])
+    let fonts = try TypstFontSet(fonts: [data])
     #expect(fonts.faceCount == 1)
     #expect(fonts.byteCount == data.count)
     #expect(fonts.digest.count == 32)
-    #expect(try TypstFontSet(data: [data]) == fonts)
-    #expect(try TypstFontSet(data: []) != fonts)
+    #expect(try TypstFontSet(fonts: [data]) == fonts)
+    #expect(try TypstFontSet(fonts: []) != fonts)
     let source = "#set text(font: \"STIX Two Text\")\nHello"
     let project = TypstProject(main: "main.typ", files: ["main.typ": .text(source)],
                                fonts: fonts, useBundledFonts: false)
     #expect(project.fonts.isEmpty)
     let compiler = TypstCompiler()
     for _ in 0..<3 {
-        let result = try compiler.compilePDF(project)
+        let result = try compiler.compile(project)
         #expect(result.warnings.isEmpty)
         #expect(result.pdf.range(of: Data("STIXTwoText".utf8)) != nil)
     }
     let without = TypstProject(main: "main.typ", files: ["main.typ": .text(source)], useBundledFonts: false)
-    #expect(try !compiler.compilePDF(without).warnings.isEmpty)
+    #expect(try !compiler.compile(without).warnings.isEmpty)
 }
 
 @Test func fontSetCountsTowardResourceLimit() throws {
-    let fonts = try TypstFontSet(data: [try bundledFont("STIXTwoText-Regular.otf")])
+    let fonts = try TypstFontSet(fonts: [try bundledFont("STIXTwoText-Regular.otf")])
     let project = TypstProject(main: "main.typ", files: ["main.typ": .text("Hi")], fonts: fonts)
     do {
-        _ = try TypstCompiler().compilePDF(project, options: .init(limits: .init(maximumResourceBytes: 1_000)))
+        _ = try TypstCompiler().compile(project, options: .init(limits: .init(maximumResourceBytes: 1_000)))
         Issue.record("Font set bytes were not counted")
     } catch let error as TypstError {
         #expect(error.code == .resourceLimitExceeded)
@@ -48,8 +48,8 @@ private func bundledFont(_ name: String) throws -> Data {
     #show math.equation: set text(font: "STIX Two Math")
     Text $x^2$
     """)], fonts: [try bundledFont("STIXTwoText-Regular.otf")], useBundledFonts: false)
-    project.fontSet = try TypstFontSet(data: [try bundledFont("STIXTwoMath-Regular.otf")])
-    let result = try TypstCompiler().compilePDF(project)
+    project.fontSet = try TypstFontSet(fonts: [try bundledFont("STIXTwoMath-Regular.otf")])
+    let result = try TypstCompiler().compile(project)
     #expect(result.pdf.range(of: Data("STIXTwoText".utf8)) != nil)
     #expect(result.pdf.range(of: Data("STIXTwoMath".utf8)) != nil)
 }
@@ -57,7 +57,7 @@ private func bundledFont(_ name: String) throws -> Data {
 
 @Test func fontSetRejectsUnreadableFile() throws {
     do {
-        _ = try TypstFontSet(data: [Data([0, 1, 2])])
+        _ = try TypstFontSet(fonts: [Data([0, 1, 2])])
         Issue.record("Invalid font bytes were accepted")
     } catch let error as TypstError {
         #expect(error.code == .invalidRequest)
@@ -152,12 +152,12 @@ private struct SourceBlock: Decodable, Equatable {
 @Test func validatesCacheRetention() throws {
     let compiler = TypstCompiler()
     for retention in [nil, 0, 1, 10] as [Int?] {
-        #expect(try compiler.compilePDF("Retention \(String(describing: retention))",
+        #expect(try compiler.compile("Retention \(String(describing: retention))",
                                         options: .init(cacheRetention: retention)).pageCount == 1)
     }
     #expect(TypstCompileOptions().cacheRetention == 10)
     do {
-        _ = try compiler.compilePDF("Hi", options: .init(cacheRetention: -1))
+        _ = try compiler.compile("Hi", options: .init(cacheRetention: -1))
         Issue.record("Negative retention was accepted")
     } catch let error as TypstError {
         #expect(error.code == .invalidRequest)
@@ -167,17 +167,17 @@ private struct SourceBlock: Decodable, Equatable {
 @Test func overridesPDFCreatorAndIdentifier() throws {
     let compiler = TypstCompiler()
     let date = Date(timeIntervalSince1970: 1_700_000_000)
-    let automatic = try compiler.compilePDF("Hi", options: .init(pdf: .init(creationDate: date)))
+    let automatic = try compiler.compile("Hi", options: .init(pdf: .init(creationDate: date)))
     #expect(automatic.pdf.range(of: Data("Typst 0.15.1".utf8)) != nil)
     let custom = TypstCompileOptions(pdf: .init(creationDate: date, creator: .custom("View Markdown"), identifier: "doc-1"))
-    let first = try compiler.compilePDF("Hi", options: custom).pdf
+    let first = try compiler.compile("Hi", options: custom).pdf
     #expect(first.range(of: Data("View Markdown".utf8)) != nil)
     #expect(first.range(of: Data("Typst 0.15.1".utf8)) == nil)
-    #expect(try compiler.compilePDF("Hi", options: custom).pdf == first)
-    let omitted = try compiler.compilePDF("Hi", options: .init(pdf: .init(creationDate: date, creator: .omitted)))
+    #expect(try compiler.compile("Hi", options: custom).pdf == first)
+    let omitted = try compiler.compile("Hi", options: .init(pdf: .init(creationDate: date, creator: .omitted)))
     #expect(omitted.pdf.range(of: Data("Typst 0.15.1".utf8)) == nil)
     do {
-        _ = try compiler.compilePDF("Hi", options: .init(pdf: .init(identifier: "")))
+        _ = try compiler.compile("Hi", options: .init(pdf: .init(identifier: "")))
         Issue.record("Empty identifier was accepted")
     } catch let error as TypstError {
         #expect(error.code == .invalidRequest)

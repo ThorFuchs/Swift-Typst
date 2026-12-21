@@ -54,7 +54,7 @@ private final class Scratch {
 }
 
 private func makeSession(_ text: String = "#import \"@preview/outer:1.0.0\": greet\n#greet") throws -> TypstSession {
-    try TypstSession(TypstProject(main: "main.typ", files: ["main.typ": .text(text)]), options: .init(clock: .unavailable))
+    try TypstSession(TypstProject(main: "main.typ", files: ["main.typ": .text(text)]), clock: .unavailable)
 }
 
 private func index(_ entries: [(String, String)]) -> Data {
@@ -274,7 +274,7 @@ private let thesis = try! TypstPackageSpec("@preview/thesis:1.0.0")
     #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent("chapters/intro.typ").path))
     #expect(throws: TypstUniverseError.self, "never overwrites") { try project.write(to: folder) }
 
-    let session = try TypstSession(project.typstProject, options: .init(clock: .unavailable))
+    let session = try TypstSession(project.typstProject, clock: .unavailable)
     let resolution = try await offline.resolve(session)
     #expect(resolution.fromCache == [thesis] && resolution.isComplete)
     #expect(try session.compile().pdf.starts(with: Data("%PDF".utf8)))

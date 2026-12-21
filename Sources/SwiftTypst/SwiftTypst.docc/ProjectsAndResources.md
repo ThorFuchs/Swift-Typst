@@ -14,12 +14,11 @@ import SwiftTypst
 let project = TypstProject(main: "main.typ", files: [
     "main.typ": .text("#import \"chapter.typ\": title\n= #title"),
     "chapter.typ": .text("#let title = [Hello from Swift]"),
-])
-let options = TypstCompileOptions(inputs: ["customer": "Rhoe"])
-let result = try TypstCompiler().compilePDF(project, options: options)
+], inputs: ["customer": "Rhoe"])
+let result = try TypstCompiler().compile(project)
 ```
 
-Use `.bytes` for binary assets. Options supplied through `inputs` are visible to
+Use `.bytes` for binary assets. The project's `inputs` are visible to
 Typst as `sys.inputs`. The compiler doesn't read arbitrary host files or fetch
 remote packages: provide all needed resources in the project.
 
@@ -51,5 +50,5 @@ let options = TypstCompileOptions(
 )
 ```
 
-``TypstPDFResult/pageCount`` counts exported pages;
-``TypstPDFResult/documentPageCount`` counts the full document before selection.
+``TypstCompileResult/pageCount`` counts exported pages;
+``TypstCompileResult/documentPageCount`` counts the full document before selection.

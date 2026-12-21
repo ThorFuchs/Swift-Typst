@@ -16,7 +16,8 @@ TypstClock: enum TypstClock
 TypstCompileOptions.cacheRetention: var cacheRetention: Int?
 TypstCompileOptions.cancellation: var cancellation: TypstCancellationToken?
 TypstCompileOptions.clock: var clock: TypstClock
-TypstCompileOptions.init(inputs:clock:pdf:limits:cacheRetention:labels:cancellation:): init(inputs: [String : String] = [:], clock: TypstClock = .system, pdf: TypstPDFOptions = .init(), limits: TypstResourceLimits = .init(), cacheRetention: Int? = 10, labels: [String] = [], cancellation: TypstCancellationToken? = nil)
+TypstCompileOptions.init(clock:pdf:limits:cacheRetention:labels:cancellation:): init(clock: TypstClock = .system, pdf: TypstPDFOptions = .init(), limits: TypstResourceLimits = .init(), cacheRetention: Int? = 10, labels: [String] = [], cancellation: TypstCancellationToken? = nil)
+TypstCompileOptions.init(inputs:clock:pdf:limits:cacheRetention:labels:cancellation:): init(inputs: [String : String], clock: TypstClock = .system, pdf: TypstPDFOptions = .init(), limits: TypstResourceLimits = .init(), cacheRetention: Int? = 10, labels: [String] = [], cancellation: TypstCancellationToken? = nil) [deprecated]
 TypstCompileOptions.inputs: var inputs: [String : String]
 TypstCompileOptions.labels: var labels: [String]
 TypstCompileOptions.limits: var limits: TypstResourceLimits
@@ -34,8 +35,8 @@ TypstCompileResult: conforms to Swift.Sendable
 TypstCompileResult: struct TypstCompileResult
 TypstCompiler.compile(_:options:): func compile(_ project: TypstProject, options: TypstCompileOptions = .init()) throws -> TypstCompileResult
 TypstCompiler.compile(_:options:): func compile(_ source: String, options: TypstCompileOptions = .init()) throws -> TypstCompileResult
-TypstCompiler.compilePDF(_:options:): func compilePDF(_ project: TypstProject, options: TypstCompileOptions = .init()) throws -> TypstPDFResult
-TypstCompiler.compilePDF(_:options:): func compilePDF(_ source: String, options: TypstCompileOptions = .init()) throws -> TypstPDFResult
+TypstCompiler.compilePDF(_:options:): func compilePDF(_ project: TypstProject, options: TypstCompileOptions = .init()) throws -> TypstPDFResult [deprecated]
+TypstCompiler.compilePDF(_:options:): func compilePDF(_ source: String, options: TypstCompileOptions = .init()) throws -> TypstPDFResult [deprecated]
 TypstCompiler.engineVersion: static let engineVersion: String
 TypstCompiler.init(): init()
 TypstCompiler: conforms to Swift.Sendable
@@ -68,8 +69,10 @@ TypstCompletion: conforms to Swift.Equatable
 TypstCompletion: conforms to Swift.Sendable
 TypstCompletion: struct TypstCompletion
 TypstCompletions.completions: let completions: [TypstCompletion]
+TypstCompletions.cursor: var cursor: Int { get }
 TypstCompletions.from: let from: Int
 TypstCompletions.init(from:): init(from decoder: any Decoder) throws
+TypstCompletions.replacementRange: var replacementRange: Range<Int> { get }
 TypstCompletions: conforms to Swift.Decodable
 TypstCompletions: conforms to Swift.Equatable
 TypstCompletions: conforms to Swift.Sendable
@@ -94,12 +97,14 @@ TypstDefinition: conforms to Swift.Sendable
 TypstDefinition: enum TypstDefinition
 TypstDiagnostic.Note.end: let end: Int?
 TypstDiagnostic.Note.init(from:): init(from decoder: any Decoder) throws
+TypstDiagnostic.Note.init(message:range:): init(message: String, range: TypstSourceRange? = nil)
 TypstDiagnostic.Note.message: let message: String
 TypstDiagnostic.Note.path: let path: String?
 TypstDiagnostic.Note.range: var range: TypstSourceRange? { get }
 TypstDiagnostic.Note.start: let start: Int?
 TypstDiagnostic.Note: conforms to Swift.Decodable
 TypstDiagnostic.Note: conforms to Swift.Equatable
+TypstDiagnostic.Note: conforms to Swift.Hashable
 TypstDiagnostic.Note: conforms to Swift.Sendable
 TypstDiagnostic.Note: struct Note
 TypstDiagnostic.Severity.error: case error
@@ -114,6 +119,7 @@ TypstDiagnostic.Severity: enum Severity
 TypstDiagnostic.end: let end: Int?
 TypstDiagnostic.hints: let hints: [Note]
 TypstDiagnostic.init(from:): init(from decoder: any Decoder) throws
+TypstDiagnostic.init(severity:message:range:hints:trace:): init(severity: Severity, message: String, range: TypstSourceRange? = nil, hints: [Note] = [], trace: [Note] = [])
 TypstDiagnostic.message: let message: String
 TypstDiagnostic.path: let path: String?
 TypstDiagnostic.range: var range: TypstSourceRange? { get }
@@ -122,14 +128,17 @@ TypstDiagnostic.start: let start: Int?
 TypstDiagnostic.trace: let trace: [Note]
 TypstDiagnostic: conforms to Swift.Decodable
 TypstDiagnostic: conforms to Swift.Equatable
+TypstDiagnostic: conforms to Swift.Hashable
 TypstDiagnostic: conforms to Swift.Sendable
 TypstDiagnostic: struct TypstDiagnostic
 TypstDocumentPosition.init(from:): init(from decoder: any Decoder) throws
+TypstDocumentPosition.init(page:x:y:): init(page: Int, x: Double, y: Double)
 TypstDocumentPosition.page: let page: Int
 TypstDocumentPosition.x: let x: Double
 TypstDocumentPosition.y: let y: Double
 TypstDocumentPosition: conforms to Swift.Decodable
 TypstDocumentPosition: conforms to Swift.Equatable
+TypstDocumentPosition: conforms to Swift.Hashable
 TypstDocumentPosition: conforms to Swift.Sendable
 TypstDocumentPosition: struct TypstDocumentPosition
 TypstError.Code.bridgeError: static let bridgeError: TypstError.Code
@@ -163,6 +172,7 @@ TypstFix.Edit.end: let end: Int
 TypstFix.Edit.init(from:): init(from decoder: any Decoder) throws
 TypstFix.Edit.init(path:start:end:text:): init(path: String, start: Int, end: Int, text: String)
 TypstFix.Edit.path: let path: String
+TypstFix.Edit.range: var range: TypstSourceRange { get }
 TypstFix.Edit.start: let start: Int
 TypstFix.Edit.text: let text: String
 TypstFix.Edit: conforms to Swift.Decodable
@@ -206,7 +216,8 @@ TypstFontSet.byteCount: let byteCount: Int
 TypstFontSet.digest: let digest: Data
 TypstFontSet.faceCount: let faceCount: Int
 TypstFontSet.hash(into:): func hash(into hasher: inout Hasher)
-TypstFontSet.init(data:): init(data: [Data]) throws
+TypstFontSet.init(data:): init(data: [Data]) throws [deprecated]
+TypstFontSet.init(fonts:): init(fonts: [Data]) throws
 TypstFontSet: conforms to Swift.Equatable
 TypstFontSet: conforms to Swift.Hashable
 TypstFontSet: conforms to Swift.Sendable
@@ -221,14 +232,23 @@ TypstHeading.end: let end: Int
 TypstHeading.init(from:): init(from decoder: any Decoder) throws
 TypstHeading.label: let label: String?
 TypstHeading.level: let level: Int
+TypstHeading.range: var range: Range<Int> { get }
 TypstHeading.start: let start: Int
 TypstHeading.title: let title: String
 TypstHeading.titleEnd: let titleEnd: Int
+TypstHeading.titleRange: var titleRange: Range<Int> { get }
 TypstHeading.titleStart: let titleStart: Int
 TypstHeading: conforms to Swift.Decodable
 TypstHeading: conforms to Swift.Equatable
 TypstHeading: conforms to Swift.Sendable
 TypstHeading: struct TypstHeading
+TypstHover.code(_:): case code(String)
+TypstHover.init(from:): init(from decoder: any Decoder) throws
+TypstHover.text(_:): case text(String)
+TypstHover: conforms to Swift.Decodable
+TypstHover: conforms to Swift.Equatable
+TypstHover: conforms to Swift.Sendable
+TypstHover: enum TypstHover
 TypstJSON.array(_:): case array([TypstJSON])
 TypstJSON.bool(_:): case bool(Bool)
 TypstJSON.decode(_:): func decode<T>(_ type: T.Type) throws -> T where T : Decodable
@@ -270,6 +290,7 @@ TypstLabelPosition.decodeValue(as:): func decodeValue<T>(as type: T.Type) throws
 TypstLabelPosition.init(from:): init(from decoder: any Decoder) throws
 TypstLabelPosition.label: let label: String
 TypstLabelPosition.page: let page: Int
+TypstLabelPosition.position: var position: TypstDocumentPosition { get }
 TypstLabelPosition.value: let value: TypstJSON?
 TypstLabelPosition.x: let x: Double
 TypstLabelPosition.y: let y: Double
@@ -294,12 +315,12 @@ TypstPDFOptions.tagged: var tagged: Bool
 TypstPDFOptions: conforms to Swift.Equatable
 TypstPDFOptions: conforms to Swift.Sendable
 TypstPDFOptions: struct TypstPDFOptions
-TypstPDFResult.documentPageCount: let documentPageCount: Int
-TypstPDFResult.pageCount: let pageCount: Int
-TypstPDFResult.pdf: let pdf: Data
-TypstPDFResult.warnings: let warnings: [TypstDiagnostic]
+TypstPDFResult.documentPageCount: let documentPageCount: Int [deprecated]
+TypstPDFResult.pageCount: let pageCount: Int [deprecated]
+TypstPDFResult.pdf: let pdf: Data [deprecated]
+TypstPDFResult.warnings: let warnings: [TypstDiagnostic] [deprecated]
 TypstPDFResult: conforms to Swift.Sendable
-TypstPDFResult: struct TypstPDFResult
+TypstPDFResult: struct TypstPDFResult [deprecated]
 TypstPDFStandard.a1a: case a1a
 TypstPDFStandard.a1b: case a1b
 TypstPDFStandard.a2a: case a2a
@@ -455,8 +476,9 @@ TypstPageRange: struct TypstPageRange
 TypstProject.files: var files: [String : TypstFile]
 TypstProject.fontSet: var fontSet: TypstFontSet?
 TypstProject.fonts: var fonts: [Data]
-TypstProject.init(main:files:packages:fonts:useBundledFonts:): init(main: String, files: [String : TypstFile], packages: [TypstPackage] = [], fonts: TypstFontSet, useBundledFonts: Bool = true)
-TypstProject.init(main:files:packages:fonts:useBundledFonts:): init(main: String, files: [String : TypstFile], packages: [TypstPackage] = [], fonts: [Data] = [], useBundledFonts: Bool = true)
+TypstProject.init(main:files:packages:fonts:useBundledFonts:inputs:): init(main: String, files: [String : TypstFile], packages: [TypstPackage] = [], fonts: TypstFontSet, useBundledFonts: Bool = true, inputs: [String : String] = [:])
+TypstProject.init(main:files:packages:fonts:useBundledFonts:inputs:): init(main: String, files: [String : TypstFile], packages: [TypstPackage] = [], fonts: [Data] = [], useBundledFonts: Bool = true, inputs: [String : String] = [:])
+TypstProject.inputs: var inputs: [String : String]
 TypstProject.main: var main: String
 TypstProject.packages: var packages: [TypstPackage]
 TypstProject.useBundledFonts: var useBundledFonts: Bool
@@ -471,25 +493,37 @@ TypstResourceLimits: conforms to Swift.Sendable
 TypstResourceLimits: struct TypstResourceLimits
 TypstSemanticToken.end: let end: Int
 TypstSemanticToken.init(from:): init(from decoder: any Decoder) throws
+TypstSemanticToken.range: var range: Range<Int> { get }
 TypstSemanticToken.start: let start: Int
 TypstSemanticToken.tag: let tag: String
 TypstSemanticToken: conforms to Swift.Decodable
 TypstSemanticToken: conforms to Swift.Equatable
 TypstSemanticToken: conforms to Swift.Sendable
 TypstSemanticToken: struct TypstSemanticToken
+TypstSession.Update.removeFile(at:): static func removeFile(at path: String) -> TypstSession.Update
+TypstSession.Update.removePackage(_:): static func removePackage(_ spec: TypstPackageSpec) -> TypstSession.Update
+TypstSession.Update.setFile(_:at:): static func setFile(_ file: TypstFile, at path: String) -> TypstSession.Update
+TypstSession.Update.setPackage(_:): static func setPackage(_ package: TypstPackage) -> TypstSession.Update
+TypstSession.Update.setSource(_:at:): static func setSource(_ text: String, at path: String) -> TypstSession.Update
+TypstSession.Update: conforms to Swift.Sendable
+TypstSession.Update: struct Update
+TypstSession.apply(_:): func apply(_ updates: [Update]) throws
 TypstSession.compile(options:export:): func compile(options: TypstCompileOptions = .init(), export: Bool = true) throws -> TypstCompileResult
 TypstSession.completions(in:at:explicit:): func completions(in path: String? = nil, at offset: Int, explicit: Bool = false) throws -> TypstCompletions?
 TypstSession.definition(in:at:side:): func definition(in path: String? = nil, at offset: Int, side: TypstCursorSide = .before) throws -> TypstDefinition?
-TypstSession.documentPositions(in:at:): func documentPositions(in path: String? = nil, at offset: Int) throws -> [TypstDocumentPosition]
+TypstSession.documentPositions(in:at:): func documentPositions(in path: String? = nil, at offset: Int) throws -> [TypstDocumentPosition] [deprecated]
 TypstSession.fixes(for:): func fixes(for diagnostic: TypstDiagnostic) throws -> [TypstFix]
+TypstSession.hover(in:at:side:): func hover(in path: String? = nil, at offset: Int, side: TypstCursorSide = .before) throws -> TypstHover?
 TypstSession.html(pretty:): func html(pretty: Bool = false) throws -> TypstHTMLDocument
-TypstSession.init(_:options:): init(_ project: TypstProject, options: TypstCompileOptions = .init()) throws
+TypstSession.init(_:clock:limits:): convenience init(_ project: TypstProject, clock: TypstClock = .system, limits: TypstResourceLimits = .init()) throws
+TypstSession.init(_:options:): convenience init(_ project: TypstProject, options: TypstCompileOptions) throws [deprecated]
 TypstSession.inputs: let inputs: [String : String]
 TypstSession.jump(page:x:y:): func jump(page: Int, x: Double, y: Double) throws -> TypstJump?
 TypstSession.labels(): func labels() throws -> [TypstLabel]
 TypstSession.main: let main: String
 TypstSession.mergedSVG(gap:renderBleed:): func mergedSVG(gap: Double = 0, renderBleed: Bool = false) throws -> String?
 TypstSession.outline(in:): func outline(in path: String? = nil) throws -> [TypstHeading]
+TypstSession.previewPositions(in:at:): func previewPositions(in path: String? = nil, at offset: Int) throws -> [TypstDocumentPosition]
 TypstSession.removeFile(at:): func removeFile(at path: String) throws
 TypstSession.removePackage(_:): func removePackage(_ spec: TypstPackageSpec) throws
 TypstSession.semanticTokens(in:): func semanticTokens(in path: String? = nil) throws -> [TypstSemanticToken]
@@ -500,22 +534,33 @@ TypstSession.setPackageIndex(_:): func setPackageIndex(_ entries: [TypstPackageI
 TypstSession.setSource(_:at:): @discardableResult func setSource(_ text: String, at path: String) throws -> Range<Int>
 TypstSession.svg(page:renderBleed:): func svg(page: Int, renderBleed: Bool = false) throws -> String?
 TypstSession.svgPages(renderBleed:): func svgPages(renderBleed: Bool = false) throws -> [String]
-TypstSession.tooltip(in:at:side:): func tooltip(in path: String? = nil, at offset: Int, side: TypstCursorSide = .before) throws -> TypstTooltip?
+TypstSession.tooltip(in:at:side:): func tooltip(in path: String? = nil, at offset: Int, side: TypstCursorSide = .before) throws -> TypstHover? [deprecated]
 TypstSession: conforms to Swift.Sendable
 TypstSession: final class TypstSession
+TypstSourceMap.init(_:): init(_ text: String)
+TypstSourceMap.lineCount: var lineCount: Int { get }
+TypstSourceMap.position(utf8:): func position(utf8 offset: Int) -> (line: Int, column: Int)
+TypstSourceMap.utf16Count: var utf16Count: Int { get }
+TypstSourceMap.utf16Offset(utf8:): func utf16Offset(utf8 offset: Int) -> Int
+TypstSourceMap.utf16Range(utf8:): func utf16Range(utf8 range: Range<Int>) -> Range<Int>
+TypstSourceMap.utf8Count: var utf8Count: Int { get }
+TypstSourceMap.utf8Offset(line:column:): func utf8Offset(line: Int, column: Int) -> Int
+TypstSourceMap.utf8Offset(utf16:): func utf8Offset(utf16 offset: Int) -> Int
+TypstSourceMap.utf8Range(utf16:): func utf8Range(utf16 range: Range<Int>) -> Range<Int>
+TypstSourceMap: conforms to Swift.Equatable
+TypstSourceMap: conforms to Swift.Hashable
+TypstSourceMap: conforms to Swift.Sendable
+TypstSourceMap: struct TypstSourceMap
 TypstSourceRange.end: let end: Int
 TypstSourceRange.init(from:): init(from decoder: any Decoder) throws
+TypstSourceRange.init(path:start:end:): init(path: String, start: Int, end: Int)
+TypstSourceRange.offsets: var offsets: Range<Int> { get }
 TypstSourceRange.path: let path: String
 TypstSourceRange.start: let start: Int
 TypstSourceRange: conforms to Swift.Decodable
 TypstSourceRange: conforms to Swift.Encodable
 TypstSourceRange: conforms to Swift.Equatable
+TypstSourceRange: conforms to Swift.Hashable
 TypstSourceRange: conforms to Swift.Sendable
 TypstSourceRange: struct TypstSourceRange
-TypstTooltip.code(_:): case code(String)
-TypstTooltip.init(from:): init(from decoder: any Decoder) throws
-TypstTooltip.text(_:): case text(String)
-TypstTooltip: conforms to Swift.Decodable
-TypstTooltip: conforms to Swift.Equatable
-TypstTooltip: conforms to Swift.Sendable
-TypstTooltip: enum TypstTooltip
+TypstTooltip: typealias TypstTooltip = TypstHover [deprecated]

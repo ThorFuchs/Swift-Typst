@@ -3,8 +3,8 @@ import Testing
 @testable import SwiftTypst
 
 private func session(_ text: String, inputs: [String: String] = [:]) throws -> TypstSession {
-    try TypstSession(TypstProject(main: "main.typ", files: ["main.typ": .text(text)]),
-                     options: .init(inputs: inputs, clock: .unavailable))
+    try TypstSession(TypstProject(main: "main.typ", files: ["main.typ": .text(text)], inputs: inputs),
+                     clock: .unavailable)
 }
 
 @Test func sessionCompilesIncrementalEdits() throws {
@@ -28,8 +28,7 @@ private func session(_ text: String, inputs: [String: String] = [:]) throws -> T
     #expect(throws: TypstError.self) { try session.removeFile(at: "main.typ") }
     #expect(throws: TypstError.self) { try session.setSource("x", at: "../escape.typ") }
     #expect(throws: TypstError.self) { try session.completions(at: 999) }
-    #expect(throws: TypstError.self) { try session.compile(options: .init(inputs: ["mode": "final"])) }
-    _ = try session.compile(options: .init(inputs: ["mode": "draft"]))
+    #expect(session.inputs == ["mode": "draft"])
 }
 
 @Test func sessionServesLanguageQueries() throws {
@@ -37,13 +36,14 @@ private func session(_ text: String, inputs: [String: String] = [:]) throws -> T
     let session = try session(text)
     let completions = try #require(try session.completions(at: text.utf8.count))
     #expect(completions.from == text.utf8.count - 4)
+    #expect(completions.replacementRange == text.utf8.count - 4..<text.utf8.count)
     let greeting = try #require(completions.completions.first { $0.label == "greeting" })
     #expect(greeting.kind == .constant || greeting.kind == .function)
 
     let source = "#let answer = 40 + 2\n#answer"
     try session.setSource(source, at: "main.typ")
     let offset = source.utf8.count - 3
-    #expect(try session.tooltip(at: offset) == .code("42"))
+    #expect(try session.hover(at: offset) == .code("42"))
     #expect(try session.definition(at: offset) == .source(TypstSourceRange(path: "main.typ", start: 5, end: 11)))
     try session.setSource("#strong[x]", at: "main.typ")
     #expect(try session.definition(at: 3) == .standardLibrary(name: "strong"))
@@ -55,10 +55,10 @@ private func session(_ text: String, inputs: [String: String] = [:]) throws -> T
 @Test func sessionMapsBetweenSourceAndLayout() throws {
     let text = "= Title\n\nSome body text."
     let session = try session(text)
-    #expect(try session.documentPositions(at: 12).isEmpty)
+    #expect(try session.previewPositions(at: 12).isEmpty)
     #expect(try session.jump(page: 1, x: 100, y: 100) == nil)
     _ = try session.compile(export: false)
-    let position = try #require(try session.documentPositions(at: 12).first)
+    let position = try #require(try session.previewPositions(at: 12).first)
     #expect(position.page == 1)
     let jump = try #require(try session.jump(page: 1, x: position.x + 1, y: position.y - 2))
     guard case .source(let path, let offset) = jump else { Issue.record("unexpected \(jump)"); return }

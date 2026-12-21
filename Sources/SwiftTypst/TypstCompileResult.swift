@@ -36,6 +36,9 @@ public struct TypstLabelPosition: Sendable, Equatable {
     /// The value of a `metadata` element, or `nil` for other elements.
     public let value: TypstJSON?
 
+    /// The element's place in the document.
+    public var position: TypstDocumentPosition { TypstDocumentPosition(page: page, x: x, y: y) }
+
     /// Decodes ``value`` into a `Decodable` type.
     /// - Parameter type: The type to decode.
     /// - Returns: The decoded value.

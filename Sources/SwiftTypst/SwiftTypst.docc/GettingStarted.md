@@ -26,7 +26,7 @@ flags. On a Mac, Xcode and SwiftPM download only the macOS and iOS variants.
 import Foundation
 import SwiftTypst
 
-let result = try TypstCompiler().compilePDF("= A small document\n\nHello, Typst!")
+let result = try TypstCompiler().compile("= A small document\n\nHello, Typst!")
 try result.pdf.write(to: URL(fileURLWithPath: "document.pdf"))
 print("Exported \(result.pageCount) of \(result.documentPageCount) pages")
 for warning in result.warnings {
@@ -39,8 +39,8 @@ away from the main actor. Separate calls can run concurrently. Cooperative
 cancellation is available through ``TypstCancellationToken``; hard execution
 time limits are not provided by the wrapper.
 
-Use ``TypstCompiler/compile(_:options:)-(TypstProject,_)`` instead of
-`compilePDF` to also receive the positions of labelled elements.
+``TypstCompiler/compile(_:options:)-(TypstProject,_)`` also returns the
+positions of labelled elements; `compilePDF` is deprecated since 1.8.0.
 
 For multi-file input, assets, and fonts, see <doc:ProjectsAndResources>. For
 editors and live previews, see <doc:RepeatedCompilation>. For error reporting
