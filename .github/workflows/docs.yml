@@ -4,12 +4,14 @@ on:
     branches: [main]
     paths:
       - 'Sources/SwiftTypst/**'
+      - 'Sources/SwiftTypstUniverse/**'
       - 'Sources/CTypstBridge/include/**'
       - 'Scripts/build-docc.sh'
       - '.github/workflows/docs.yml'
   pull_request:
     paths:
       - 'Sources/SwiftTypst/**'
+      - 'Sources/SwiftTypstUniverse/**'
       - 'Sources/CTypstBridge/include/**'
       - 'Scripts/build-docc.sh'
       - '.github/workflows/docs.yml'
@@ -22,10 +24,9 @@ concurrency:
 jobs:
   build:
     name: Build DocC reference
-    runs-on: xcode-27
+    runs-on: ubuntu-24.04
+    container: swift:6.4.2-bookworm@sha256:14cd3926dfccf7cf1826ab21ac368cbf2caf4ae8f8ce3ba945e5cd124cd12376
     timeout-minutes: 15
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
