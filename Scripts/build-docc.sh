@@ -6,16 +6,24 @@ output=${1:-"$root/.build/docc-site"}
 work="$root/.build/docc-work"
 mkdir -p "$work/graphs" "$work/modules" "$work/cache"
 rm -f "$work/graphs"/*.json
-arch=$(uname -m)
-case "$arch" in arm64|x86_64) ;; *) echo "Unsupported macOS architecture: $arch" >&2; exit 1 ;; esac
-xcrun swiftc -emit-module -module-name SwiftTypst -swift-version 6 \
-  -target "$arch-apple-macosx14.0" \
+# Use the host SDK. macOS keeps the deployment target of the package.
+compile_module() {
+  case "$(uname -s)" in
+    Darwin) xcrun swiftc -target "$(uname -m)-apple-macosx14.0" "$@" ;;
+    Linux) swiftc "$@" ;;
+    *) echo "Unsupported DocC host" >&2; return 1 ;;
+  esac
+}
+convert_docs() {
+  if [ "$(uname -s)" = Darwin ]; then xcrun docc convert "$@"; else docc convert "$@"; fi
+}
+compile_module -emit-module -module-name SwiftTypst -swift-version 6 \
   -I "$root/Sources/CTypstBridge/include" \
   -module-cache-path "$work/cache" \
   -emit-symbol-graph -emit-symbol-graph-dir "$work/graphs" \
   -emit-module-path "$work/modules/SwiftTypst.swiftmodule" \
   "$root"/Sources/SwiftTypst/*.swift
-xcrun docc convert "$root/Sources/SwiftTypst/SwiftTypst.docc" \
+convert_docs "$root/Sources/SwiftTypst/SwiftTypst.docc" \
   --additional-symbol-graph-dir "$work/graphs" \
   --fallback-display-name SwiftTypst \
   --fallback-bundle-identifier com.thorfuchs.SwiftTypst \
@@ -33,15 +41,14 @@ done
 # yet; the build fails on broken links or missing documentation.
 mkdir -p "$work/universe-graphs"
 rm -f "$work/universe-graphs"/*.json
-xcrun swiftc -emit-module -module-name SwiftTypstUniverse -swift-version 6 \
-  -target "$arch-apple-macosx14.0" \
+compile_module -emit-module -module-name SwiftTypstUniverse -swift-version 6 \
   -I "$work/modules" -I "$root/Sources/CTypstBridge/include" \
   -module-cache-path "$work/cache" \
   -emit-symbol-graph -emit-symbol-graph-dir "$work/universe-graphs" \
   -emit-module-path "$work/modules/SwiftTypstUniverse.swiftmodule" \
   "$root"/Sources/SwiftTypstUniverse/*.swift
 rm -rf "$work/universe-site"
-xcrun docc convert "$root/Sources/SwiftTypstUniverse/SwiftTypstUniverse.docc" \
+convert_docs "$root/Sources/SwiftTypstUniverse/SwiftTypstUniverse.docc" \
   --additional-symbol-graph-dir "$work/universe-graphs" \
   --fallback-display-name SwiftTypstUniverse \
   --fallback-bundle-identifier com.thorfuchs.SwiftTypstUniverse \

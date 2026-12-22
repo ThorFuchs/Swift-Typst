@@ -46,7 +46,7 @@ A pull request must be green before it is merged.
 ## Changes
 
 - Keep the Swift API source-compatible within a major version. Document every
-  public symbol with DocC comments; `sh Scripts/build-docc.sh` (macOS) fails on
+  public symbol with DocC comments; `sh Scripts/build-docc.sh` (macOS or Linux) fails on
   warnings.
 - Add tests for every change: Rust unit tests in `Rust/src`, Swift tests in
   `Tests/SwiftTypstTests`.
