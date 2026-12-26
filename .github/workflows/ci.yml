@@ -53,7 +53,10 @@ jobs:
                ':(exclude,top,glob)Documentation/**/*.md' \
                ':(exclude,top,glob)Sources/*/*.docc/**' \
                ':(exclude,top,glob)Scripts/build-docc.sh' \
-               ':(exclude,top,glob).github/workflows/docs.yml'; then
+               ':(exclude,top,glob)Documentation/Site/**' \
+               ':(exclude,top,glob)Scripts/Docs/**' \
+               ':(exclude,top,glob)Tests/test_docs_site.py' \
+               ':(exclude,top,glob).github/workflows/docs-site.yml'; then
             native=false
           fi
           echo "native=$native" >> "$GITHUB_OUTPUT"

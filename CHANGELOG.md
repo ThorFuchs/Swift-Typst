@@ -3,6 +3,16 @@
 All notable changes to Swift-Typst. Versions refer to the Swift package; the
 prebuilt bridge is published under a matching `bridge-v…` release tag.
 
+## Unreleased
+
+### Documentation
+
+- The [documentation website](https://thorfuchs.github.io/Swift-Typst/) has a
+  landing page that shows what the package does, with code that ran and the
+  results it gave, and documents `SwiftTypstUniverse` as well. It is built from
+  the newest version instead of `main`. Addresses of the `SwiftTypst` reference
+  are unchanged. See [DOCS-SITE.md](Documentation/DOCS-SITE.md).
+
 ## 1.8.0 (bridge `bridge-v1.7.0`, unchanged)
 
 Steps H1 and H2 of the [API review before 2.0](Documentation/API-REVIEW-2.0.md):
