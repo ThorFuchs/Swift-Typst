@@ -92,7 +92,7 @@ jobs:
       - name: Prepare
         run: |
           swift --version | grep -E 'Swift version 6\.4\.2'
-          apt-get update -q && apt-get install -yq --no-install-recommends python3
+          apt-get update -q && apt-get install -yq --no-install-recommends python3 unzip
           git config --global --add safe.directory "$GITHUB_WORKSPACE/tooling"
           git config --global --add safe.directory "$GITHUB_WORKSPACE/source"
           test "$(git -C source rev-parse HEAD)" = "$SHA"
