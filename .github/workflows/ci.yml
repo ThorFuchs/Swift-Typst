@@ -15,8 +15,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   CARGO_BUILD_JOBS: 2
 # Hosted macOS runners are scarce, so the platform-independent Rust and Swift
@@ -128,8 +128,13 @@ jobs:
           path: .build/CTypstBridge.zip
           if-no-files-found: error
   macos:
-    needs: apple-changes
-    if: ${{ !cancelled() && needs.apple-changes.outputs.native != 'false' }}
+    needs: [apple-changes, native, wasi, static_linux]
+    if: >-
+      ${{ !cancelled() &&
+          needs.native.result == 'success' &&
+          needs.wasi.result == 'success' &&
+          needs.static_linux.result == 'success' &&
+          (needs.apple-changes.result != 'success' || needs.apple-changes.outputs.native != 'false') }}
     # Builds both macOS slices on Apple silicon. x86_64 is cross-compiled, so no
     # Intel runner is needed; apple_asset runs it under Rosetta.
     runs-on: xcode-27
@@ -168,8 +173,13 @@ jobs:
           path: .build/CTypstBridge.zip
           if-no-files-found: error
   ios:
-    needs: apple-changes
-    if: ${{ !cancelled() && needs.apple-changes.outputs.native != 'false' }}
+    needs: [apple-changes, native, wasi, static_linux]
+    if: >-
+      ${{ !cancelled() &&
+          needs.native.result == 'success' &&
+          needs.wasi.result == 'success' &&
+          needs.static_linux.result == 'success' &&
+          (needs.apple-changes.result != 'success' || needs.apple-changes.outputs.native != 'false') }}
     runs-on: xcode-27
     timeout-minutes: 60
     env:
@@ -403,3 +413,21 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Enforce license review
         run: python3 Scripts/check-license-readiness.py
+
+  platform-result:
+    name: Typst platform qualification
+    needs: [apple-changes, native, wasi, static_linux, macos, ios]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require each applicable check
+        env:
+          PASSED: >-
+            ${{ needs.apple-changes.result == 'success' &&
+                needs.native.result == 'success' &&
+                needs.wasi.result == 'success' &&
+                needs.static_linux.result == 'success' &&
+                needs.macos.result == (needs.apple-changes.outputs.native == 'false' && 'skipped' || 'success') &&
+                needs.ios.result == (needs.apple-changes.outputs.native == 'false' && 'skipped' || 'success') }}
+        run: test "$PASSED" = true
