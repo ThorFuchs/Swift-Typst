@@ -1,0 +1,348 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0
+     Layout adapted from Swift Math Engine and Swift Content Collections (both Apache-2.0).
+     Rendered by Scripts/Docs/site.py; see Documentation/DOCS-SITE.md. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swift-Typst {{version}}: typeset PDF, SVG and HTML from Swift</title>
+<meta name="description" content="The Typst {{typst}} compiler inside your Swift process. Typeset PDF, SVG and HTML from markup and data, with completions, quick fixes and preview sync for editors.">
+<meta name="color-scheme" content="light dark">
+<meta name="swift-typst-docs:version" content="{{version}}">
+<meta name="swift-typst-docs:commit" content="{{sha}}">
+<meta property="og:title" content="Swift-Typst {{version}}">
+<meta property="og:description" content="Typeset documents inside your Swift app.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="./" aria-label="Swift-Typst, home">
+      <img src="assets/favicon.svg" width="32" height="32" alt="">
+      <span class="brand-name">Swift <span>Typst</span></span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <nav id="site-nav" class="site-nav" aria-label="Site">
+      <a href="#get-started">Get started</a>
+      <a href="#gallery">Gallery</a>
+      <a href="#output">Output</a>
+      <a href="#editor">Editors</a>
+      <a href="#packages">Packages</a>
+      <a href="#guides">Guides</a>
+      <a href="#reference">API reference</a>
+      <a href="{{repo_url}}">GitHub</a>
+    </nav>
+  </div>
+</header>
+<!-- if:preview -->
+<div class="preview-banner" role="note">
+  <div class="wrap"><strong>Preview.</strong> This site documents revision <a href="{{source_tree}}"><code>{{sha_short}}</code></a>, which is not a published version. The public site documents the newest version.</div>
+</div>
+<!-- endif:preview -->
+
+<main id="main">
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
+    <div class="hero-text">
+      <p class="eyebrow">Swift package · Typst {{typst}} · macOS, iOS, Linux and WASI</p>
+      <h1 id="hero-title">Typeset documents inside your Swift app.</h1>
+      <p class="lead">Swift-Typst runs the Typst compiler in your own process. Give it markup and data and get back PDF, SVG or HTML. The same engine answers an editor’s questions: completions, quick fixes, and where a click in the preview leads in the source.</p>
+      <p class="actions">
+        <a class="button primary" href="#get-started">Get started</a>
+        <a class="button" href="#gallery">See the pages</a>
+        <a class="button" href="#reference">API reference</a>
+      </p>
+      <dl class="release-facts" aria-label="Documented version">
+        <div><dt>Version</dt><dd><a href="{{version_url}}">{{version}}</a></dd></div>
+<!-- if:release -->
+        <div><dt>Published</dt><dd>{{date}}</dd></div>
+<!-- endif:release -->
+        <div><dt>Commit</dt><dd><a href="{{source_tree}}"><code>{{sha_short}}</code></a></dd></div>
+        <div><dt>Licence</dt><dd><a href="{{src:LICENSE}}">Apache 2.0</a></dd></div>
+      </dl>
+    </div>
+    <div class="fan">
+      <a href="{{result:gallery/01-editorial.pdf}}">{{sheet|gallery/01-editorial.svg|Editorial page, open the PDF}}</a>
+      <a href="{{result:gallery/05-resume.pdf}}">{{sheet|gallery/05-resume.svg|Résumé, open the PDF}}</a>
+      <a href="{{result:gallery/02-mathematics.pdf}}">{{sheet|gallery/02-mathematics.svg|Page of mathematics, open the PDF}}</a>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="abilities-title">
+  <div class="wrap">
+    <h2 id="abilities-title">What it can do</h2>
+    <p class="section-lead">Every page, answer and error below was produced by {{version_text}} while this site was built. Nothing is a mock-up.</p>
+    <ul class="abilities">
+      <li><a href="#data"><strong>Documents from data</strong><span>Encode Swift values and lay them out as tickets, invoices or reports.</span></a></li>
+      <li><a href="#output"><strong>PDF, SVG and HTML</strong><span>Three formats from one source, with formulas as MathML in HTML.</span></a></li>
+      <li><a href="#standards"><strong>Archive and accessibility</strong><span>PDF/A and PDF/UA, checked when the file is written.</span></a></li>
+      <li><a href="#editor"><strong>Editor services</strong><span>Completion, hover, definitions, outline and highlighting.</span></a></li>
+      <li><a href="#fixes"><strong>Quick fixes</strong><span>Errors with exact positions and edits that repair them.</span></a></li>
+      <li><a href="#sync"><strong>Preview sync</strong><span>From the cursor to the page, and from a click back to the source.</span></a></li>
+      <li><a href="#packages"><strong>Packages and templates</strong><span>Supply your own, or fetch them from Typst Universe.</span></a></li>
+      <li><a href="#limits"><strong>Predictable runs</strong><span>Typed errors, cancellation, byte limits and repeatable files.</span></a></li>
+    </ul>
+  </div>
+</section>
+
+<section id="get-started" class="band alt" aria-labelledby="get-started-title">
+  <div class="wrap">
+    <h2 id="get-started-title">Your first page</h2>
+    <p class="section-lead">You need Swift 6.4. The package brings a prebuilt engine, so you install neither Rust nor Typst.</p>
+    <div class="start start-grid">
+      <div>
+        <h3>1. Add the package</h3>
+        {{dependency}}
+        {{code|product|Package.swift, your target|.product(name: "SwiftTypst", package: "Swift-Typst")}}
+      </div>
+      <div>
+        <h3>2. Write <code>main.swift</code></h3>
+        {{quickstart}}
+      </div>
+      <div>
+        <h3>3. Run it</h3>
+        {{output|swift run|quickstart/output.txt}}
+        <figure>
+          <a href="{{result:quickstart/hello.pdf}}">{{sheet|quickstart/hello.svg|A page with the heading Hello from Swift and the golden ratio as a continued fraction}}</a>
+          <figcaption><a href="{{result:quickstart/hello.pdf}}">hello.pdf</a>, written by this program during the build</figcaption>
+        </figure>
+      </div>
+    </div>
+    <p class="links"><a href="{{doc:SwiftTypst/GettingStarted}}">Getting started</a> · <a href="{{doc:SwiftTypst/TypstCompiler}}"><code>TypstCompiler</code></a> · <a href="https://typst.app/docs/">Learn the Typst language</a></p>
+  </div>
+</section>
+
+<section id="gallery" class="band" aria-labelledby="gallery-title">
+  <div class="wrap">
+    <h2 id="gallery-title">Six pages, six sources</h2>
+    <p class="section-lead">Each page is one Typst file and uses only the bundled fonts. What you see is the SVG export; a click opens the PDF. Names and figures are invented.</p>
+    <ul class="gallery">
+{{gallery}}
+    </ul>
+    <article class="example" id="data" aria-labelledby="data-title">
+      <h3 id="data-title">Documents from your data</h3>
+      <p>Files live in memory. Encode a Swift value as JSON, put it next to the template and read it with Typst’s <code>json</code> function. Short values can go in as <code>sys.inputs</code>.</p>
+      <div class="feature">
+        <div>{{snippet|data}}</div>
+        <div>
+          <figure>
+            <a href="{{result:data/ticket.pdf}}">{{sheet|data/ticket.svg|A train ticket from Hamburg to Zürich for two passengers with two connections}}</a>
+            <figcaption>The ticket from this data · <a href="{{result:data/ticket.pdf}}">PDF</a></figcaption>
+          </figure>
+          <details><summary>The template</summary>{{typst|data/ticket.typ|ticket.typ}}</details>
+        </div>
+      </div>
+      <p class="links"><a href="{{doc:SwiftTypst/ProjectsAndResources}}">Projects and resources</a> · <a href="{{doc:SwiftTypst/TypstProject}}"><code>TypstProject</code></a></p>
+    </article>
+    <article class="example" id="fonts" aria-labelledby="fonts-title">
+      <h3 id="fonts-title">Fonts included, or your own</h3>
+      <p>Four families come with the package, so a document looks the same on every machine. Load your own OpenType and TrueType files once as a <a href="{{doc:SwiftTypst/TypstFontSet}}"><code>TypstFontSet</code></a> and reuse it for every compile. Fonts installed on the system are never picked up silently.</p>
+      {{sheet|fonts/specimen.svg|Specimens of Libertinus Serif, STIX Two Text, STIX Two Math and DejaVu Sans Mono}}
+    </article>
+  </div>
+</section>
+
+<section id="output" class="band alt" aria-labelledby="output-title">
+  <div class="wrap">
+    <h2 id="output-title">One source, three formats</h2>
+    <p class="section-lead">A <a href="{{doc:SwiftTypst/TypstSession}}"><code>TypstSession</code></a> lays a document out once and exports it as PDF and SVG. HTML is a compile of its own: headings, tables and formulas become real elements.</p>
+    <div class="feature">
+      <div>
+        {{snippet|formats}}
+        <figure>
+          {{sheet|formats/article.svg|An article with a formula for falling time and a small table}}
+          <figcaption>Paged: <a href="{{result:formats/article.pdf}}">PDF</a> · <a href="{{result:formats/article.svg}}">SVG</a> · <a href="{{result:formats/article.typ}}">source</a></figcaption>
+        </figure>
+      </div>
+      <div>
+        {{html-body}}
+        <p class="note"><a href="{{result:formats/article.html}}">Open article.html</a>. Typst itself calls its HTML export experimental, so the markup can change with a new Typst version.</p>
+      </div>
+    </div>
+
+    <article class="example" id="standards" aria-labelledby="standards-title">
+      <h3 id="standards-title">For archives and for screen readers</h3>
+      <p>Choose a standard and Typst checks the document against it while writing. If something is missing, such as the description of a formula, you get an error instead of a file that fails validation later.</p>
+      <div class="feature">
+        <div>
+          {{snippet|deterministic}}
+          <p>In this build <code>identical</code> was <code>{{identical}}</code>: with a fixed date and identifier, equal input gives equal bytes. That makes PDFs easy to cache, compare and test.</p>
+        </div>
+        <div>{{standards}}</div>
+      </div>
+      <p class="links"><a href="{{doc:SwiftTypst/TypstPDFStandard}}">All standards</a> · <a href="{{doc:SwiftTypst/TypstPDFOptions}}"><code>TypstPDFOptions</code></a>: tagging, page ranges, metadata</p>
+    </article>
+  </div>
+</section>
+
+<section id="editor" class="band" aria-labelledby="editor-title">
+  <div class="wrap">
+    <h2 id="editor-title">Build an editor on the same engine</h2>
+    <p class="section-lead">Keep a session open while someone types. It reparses only what changed, and answers from the document it has just laid out. You need no separate language server.</p>
+    <nav class="tabs" aria-label="Choose an editor feature">
+      <a id="tab-completions" href="#completions">Completion</a>
+      <a id="tab-hover" href="#hover">Hover and definition</a>
+      <a id="tab-fixes" href="#fixes">Quick fix</a>
+      <a id="tab-outline" href="#outline">Outline and labels</a>
+      <a id="tab-sync" href="#sync">Preview sync</a>
+    </nav>
+    <section class="editor" id="completions">
+      <div>{{editor-source:completions}}{{snippet|completions}}</div>
+      <div>
+        <h3>Knows your names and Typst’s</h3>
+        <p>After <code>#gr</code> the session offers the document’s own function <code>growth</code> along with the standard library. Text to insert can hold placeholders for a snippet editor.</p>
+        {{completions}}
+        {{facts:completions}}
+      </div>
+    </section>
+    <section class="editor" id="hover">
+      <div>{{editor-source:hover}}{{snippet|hover}}</div>
+      <div>
+        <h3>Shows values, not only names</h3>
+        <p>Hover over a variable to see what it evaluated to. Hover over a function of the library for its documentation, or jump to where a name was defined.</p>
+        {{facts:hover}}
+      </div>
+    </section>
+    <section class="editor" id="fixes">
+      <div>{{editor-source:fixes}}{{snippet|fixes}}</div>
+      <div>
+        <h3>Repairs the mistake</h3>
+        <p>A misspelled name, a number without a unit, <code>&amp;&amp;</code> instead of <code>and</code>: for common errors the session computes the edit. Applying this one restored the original source.</p>
+        {{facts:fixes}}
+        <p class="links"><a href="{{doc:SwiftTypst/TypstFix}}"><code>TypstFix</code></a> · <a href="{{doc:SwiftTypst/TypstSourceMap}}"><code>TypstSourceMap</code></a> converts offsets for text views and LSP</p>
+      </div>
+    </section>
+    <section class="editor" id="outline">
+      <div>{{editor-source:outline}}{{snippet|outline}}</div>
+      <div>
+        <h3>Finds its way through a document</h3>
+        <p>The outline needs only the parser, so it is there before the first compile and while the source has errors. Labels come with the text they belong to, ready for a reference menu.</p>
+        {{facts:outline}}
+      </div>
+    </section>
+    <section class="editor" id="sync">
+      <div>{{editor-source:sync}}{{snippet|sync}}</div>
+      <div>
+        <h3>Connects both sides</h3>
+        <p>Each number marks a place in the source and the point on the page where the session finds it. A simulated click at every point led back to the same words.</p>
+        {{preview}}
+        {{facts:sync}}
+      </div>
+    </section>
+    <p class="note">The colours in these sources are Typst’s own: <a href="{{doc:SwiftTypst/TypstSession}}"><code>semanticTokens()</code></a> returned them with the answers.</p>
+    <article class="example" aria-labelledby="live-title">
+      <h3 id="live-title">A live preview in a few lines</h3>
+      <div class="feature">
+        <div>{{example|live|Sources/SwiftTypst/SwiftTypst.docc/EditingSessions.md|0}}</div>
+        <div>
+          <p>Calls are synchronous. Run them away from the main actor and cancel the compile that a new keystroke has made pointless.</p>
+          <p>Typst remembers unchanged parts between compiles. Results that nobody used for ten compiles are dropped, so memory stays level through a long writing session.</p>
+          <p class="links"><a href="{{doc:SwiftTypst/EditingSessions}}">Editing sessions</a> · <a href="{{doc:SwiftTypst/RepeatedCompilation}}">Repeated compilation</a> · <a href="{{src:Documentation/PRODUCTION-STATUS.md}}">Measurements</a></p>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section id="packages" class="band alt" aria-labelledby="packages-title">
+  <div class="wrap">
+    <h2 id="packages-title">Packages, with or without a network</h2>
+    <p class="section-lead"><code>SwiftTypst</code> never goes online. It tells you which packages a document is missing, and you decide where they come from.</p>
+    <div class="feature">
+      <div>{{snippet|packages}}</div>
+      <div>
+        <figure>
+          {{sheet|packages/badge.svg|Build status passing and coverage 94 percent as coloured badges}}
+          <figcaption>Compiled after the missing package was supplied from memory</figcaption>
+        </figure>
+        <p>Archives from anywhere can be unpacked with <a href="{{doc:SwiftTypst/TypstPackageArchive}}"><code>TypstPackageArchive</code></a>. It refuses links, paths that leave the package and archives beyond your limits.</p>
+        <p class="links"><a href="{{doc:SwiftTypst/Packages}}">Packages</a></p>
+      </div>
+    </div>
+    <article class="example" id="universe" aria-labelledby="universe-title">
+      <h3 id="universe-title">Typst Universe <span class="badge">Experimental until 2.0</span></h3>
+      <p>The second product, <code>SwiftTypstUniverse</code>, fetches published packages for you, keeps them in the layout of the Typst command line and records their checksums. A document that compiled once compiles again offline. Its API may still change in a minor version.</p>
+      <div class="pair">
+        <div>
+          <h4>Resolve what a document imports</h4>
+          {{example|universe-resolve|Sources/SwiftTypstUniverse/SwiftTypstUniverse.docc/SwiftTypstUniverse.md|0}}
+        </div>
+        <div>
+          <h4>Start a project from a template</h4>
+          {{example|universe-template|Sources/SwiftTypstUniverse/SwiftTypstUniverse.docc/SwiftTypstUniverse.md|1}}
+          <p class="note">These two examples are compiled in CI. They need the network, so this page shows no recorded result.</p>
+        </div>
+      </div>
+      <p class="links"><a href="{{doc:SwiftTypstUniverse}}">SwiftTypstUniverse reference</a> · <a href="https://typst.app/universe">Browse Typst Universe</a></p>
+    </article>
+  </div>
+</section>
+
+<section id="limits" class="band" aria-labelledby="limits-title">
+  <div class="wrap">
+    <h2 id="limits-title">What to expect in production</h2>
+    <div class="pair">
+      <div>
+        <h3>Errors you can act on</h3>
+        <p>Every failure is a <a href="{{doc:SwiftTypst/TypstError}}"><code>TypstError</code></a> with a stable code. Typst’s own diagnostics come with byte ranges and hints.</p>
+        {{outcomes}}
+      </div>
+      <div>
+        <h3>Where it runs</h3>
+        <table class="facts-table">
+          <caption>Prebuilt engine</caption>
+          <tbody>
+            <tr><th scope="row">macOS 14 and later</th><td>Apple silicon and Intel</td></tr>
+            <tr><th scope="row">iOS 17 and later</th><td>Device, and simulator on Apple silicon</td></tr>
+            <tr><th scope="row">Linux</th><td>arm64 and x86_64, with glibc or musl</td></tr>
+            <tr><th scope="row">WASI</th><td>WASI hosts; browsers are not supported</td></tr>
+          </tbody>
+        </table>
+        <h3>What it leaves to you</h3>
+        <ul>
+          <li>Layout cannot be interrupted. Cancellation takes effect between layout and export.</li>
+          <li>Byte limits cover input and the finished PDF, not memory or time. Isolate documents you do not trust in a process of their own.</li>
+          <li>Building for Linux or WASI on a Mac needs a locally built engine.</li>
+        </ul>
+        <p class="links"><a href="{{doc:SwiftTypst/DiagnosticsAndSafety}}">Diagnostics and resource boundaries</a> · <a href="{{src:README.md}}#versioning-and-api-stability">API stability</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="guides" class="band alt" aria-labelledby="guides-title">
+  <div class="wrap">
+    <h2 id="guides-title">Guides</h2>
+    <p class="section-lead">Short articles for the common tasks. Their Swift examples are compiled in CI.</p>
+    <ul class="modules guides">
+{{guides}}
+    </ul>
+  </div>
+</section>
+
+<section id="reference" class="band" aria-labelledby="reference-title">
+  <div class="wrap">
+    <h2 id="reference-title">API reference</h2>
+    <p class="section-lead">Two products. Most apps need only the first.</p>
+    <ul class="modules">
+{{modules}}
+    </ul>
+    <p class="note">To search a module, open it and use the filter below its sidebar, or press <kbd>/</kbd>. All changes are in the <a href="{{src:CHANGELOG.md}}">changelog</a>.</p>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <p>Swift-Typst {{version}}, built from <a href="{{source_tree}}"><code>{{sha_short}}</code></a> · <a href="build-info.json">Build information</a> · <a href="{{tool:Documentation/Site}}">Page source</a></p>
+    <p><a href="{{repo_url}}">GitHub</a> · <a href="{{repo_url}}/issues">Issues</a> · <a href="{{src:LICENSE}}">Apache 2.0</a> · <a href="{{src:Notices/README.md}}">Third-party notices</a></p>
+    <p>An independent project, not affiliated with Typst GmbH.</p>
+  </div>
+</footer>
+</body>
+</html>

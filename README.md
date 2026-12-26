@@ -11,13 +11,13 @@
 [![Package tag: v1.8.0](https://img.shields.io/badge/package-v1.8.0-blue)](https://github.com/ThorFuchs/Swift-Typst/tree/v1.8.0)
 [![CI](https://github.com/ThorFuchs/Swift-Typst/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-Typst/actions/workflows/ci.yml)
 [![Swift 6.4.2](https://img.shields.io/badge/Swift-6.4.2-F05138?logo=swift&logoColor=white)](https://swift.org/)
-[![Documentation](https://img.shields.io/badge/DocC-documentation-5B5BD6)](https://thorfuchs.github.io/Swift-Typst/)
+[![Documentation](https://img.shields.io/badge/documentation-website-116C78)](https://thorfuchs.github.io/Swift-Typst/)
 [![Typst 0.15.1](https://img.shields.io/badge/Typst-0.15.1-239DAD)](https://typst.app/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-[Read the Swift API documentation →](https://thorfuchs.github.io/Swift-Typst/)
-
-The documentation website follows `main`; released versions can differ.
+**[Documentation website →](https://thorfuchs.github.io/Swift-Typst/)** Examples
+with their real output, guides and the API reference, always for the newest
+version.
 
 Swift 6.4.2 interface to the embedded Typst 0.15.1 compiler. It compiles
 in-memory projects to PDF and, since 1.1, supports live previews with bounded
@@ -228,9 +228,10 @@ names every such change. The planned changes for 2.0 are in the
 
 ## Documentation and project files
 
-- [Swift API reference (DocC)](https://thorfuchs.github.io/Swift-Typst/): built
-  locally on macOS with `sh Scripts/build-docc.sh`; the documentation workflow
-  publishes it to GitHub Pages when relevant files on `main` change.
+- [Documentation website](https://thorfuchs.github.io/Swift-Typst/): examples,
+  guides and the [API reference](https://thorfuchs.github.io/Swift-Typst/documentation/swifttypst/)
+  of the newest version. How it is built and previewed:
+  [Documentation/DOCS-SITE.md](Documentation/DOCS-SITE.md).
 - [CHANGELOG.md](CHANGELOG.md): changes per release.
 - [Documentation/](Documentation/README.md): current status, measurements and
   release guides, plus the historical design, font and license research.

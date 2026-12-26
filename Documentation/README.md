@@ -23,7 +23,8 @@ not updated when the code changes.
 | [../CHANGELOG.md](../CHANGELOG.md) | Changes per release. |
 | [../Artifacts/README.md](../Artifacts/README.md) | Building, packaging and publishing the binary bridge. |
 | [../Notices/README.md](../Notices/README.md) | Third-party licenses, notices and corresponding source. |
-| [DocC reference](https://thorfuchs.github.io/Swift-Typst/) | Swift API documentation, generated from `Sources/SwiftTypst`. |
+| [Documentation website](https://thorfuchs.github.io/Swift-Typst/) | Examples, guides and API reference of the newest version. |
+| [DOCS-SITE.md](DOCS-SITE.md) | How the website is built, previewed and published. |
 
 ## Historical (November 2026, before 1.0.0)
 

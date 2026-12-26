@@ -1,0 +1,21 @@
+{
+  "title": "Swift-Typst",
+  "repository": "ThorFuchs/Swift-Typst",
+  "pathPrefix": "Swift-Typst",
+  "version": {"file": "README.md", "pattern": "Swift-Typst\\.git\", from: \"([^\"]+)\""},
+  "modules": [
+    {"name": "SwiftTypst", "path": "", "entries": ["TypstCompiler", "TypstSession", "TypstProject"],
+     "text": "The compiler, editing sessions with language services, projects, fonts, packages and diagnostics. It never uses the network. Start here."},
+    {"name": "SwiftTypstUniverse", "path": "SwiftTypstUniverse/", "entries": ["TypstUniverse", "TypstPackageCache", "TypstPackageLock"],
+     "badge": "Experimental until 2.0",
+     "text": "Downloads, checks, caches and locks packages and templates from Typst Universe and hands them to a session."}
+  ],
+  "gallery": [
+    {"file": "01-editorial", "title": "Editorial", "text": "A magazine page with large type and quiet colour."},
+    {"file": "02-mathematics", "title": "Mathematics", "text": "Limits, integrals and running text."},
+    {"file": "03-report", "title": "Research report", "text": "Key figures, a table and a pull quote."},
+    {"file": "04-invoice", "title": "Invoice", "text": "Line items and totals from a studio."},
+    {"file": "05-resume", "title": "Résumé", "text": "Two columns with their own rhythm."},
+    {"file": "06-letter", "title": "Letter", "text": "A letterhead and generous margins."}
+  ]
+}

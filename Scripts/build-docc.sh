@@ -1,57 +1,60 @@
-#!/bin/sh
-# Build native symbol graphs without downloading or linking the binary bridge.
-set -eu
-root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
-output=${1:-"$root/.build/docc-site"}
-work="$root/.build/docc-work"
-mkdir -p "$work/graphs" "$work/modules" "$work/cache"
-rm -f "$work/graphs"/*.json
+#!/usr/bin/env bash
+# Builds the DocC archives of SwiftTypst and SwiftTypstUniverse without
+# downloading or linking the binary bridge. Warnings, such as an unresolved
+# link, fail the build. Runs on macOS and Linux.
+#
+#   bash Scripts/build-docc.sh [OUT [SOURCE]]
+#
+# OUT receives SwiftTypst and SwiftTypstUniverse, by default below
+# .build/docc-archives; earlier archives there are replaced. SOURCE is the
+# checkout to document, by default this one. Scripts/Docs/site.sh turns the
+# archives into the documentation site.
+#
+# DOCS_SOURCE_URL, a GitHub blob URL of the documented commit, makes symbol
+# pages link to their declaration.
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+output="${1:-$root/.build/docc-archives}"
+source_dir="$(cd "${2:-$root}" && pwd)"
+mkdir -p "$output"
+output="$(cd "$output" && pwd)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/modules" "$work/cache"
+
 # Use the host SDK. macOS keeps the deployment target of the package.
-compile_module() {
-  case "$(uname -s)" in
-    Darwin) xcrun swiftc -target "$(uname -m)-apple-macosx14.0" "$@" ;;
-    Linux) swiftc "$@" ;;
-    *) echo "Unsupported DocC host" >&2; return 1 ;;
-  esac
+case "$(uname -s)" in
+  Darwin) swiftc=(xcrun swiftc -target "$(uname -m)-apple-macosx14.0"); docc=(xcrun docc) ;;
+  Linux) swiftc=(swiftc); docc=(docc) ;;
+  *) echo "Unsupported DocC host" >&2; exit 1 ;;
+esac
+
+# The path below which GitHub Pages serves a module. SwiftTypst has been at the
+# root since 1.0; its published addresses must keep working.
+build() {
+  local module="$1" base="$2"
+  local options=()
+  mkdir -p "$work/graphs/$module"
+  "${swiftc[@]}" -emit-module -module-name "$module" -swift-version 6 \
+    -I "$work/modules" -I "$source_dir/Sources/CTypstBridge/include" \
+    -module-cache-path "$work/cache" \
+    -emit-symbol-graph -emit-symbol-graph-dir "$work/graphs/$module" \
+    -emit-module-path "$work/modules/$module.swiftmodule" \
+    "$source_dir/Sources/$module"/*.swift
+  if [[ -n "${DOCS_SOURCE_URL:-}" ]]; then
+    options+=(--source-service github --source-service-base-url "$DOCS_SOURCE_URL" --checkout-path "$source_dir")
+  fi
+  rm -rf "${output:?}/$module"
+  "${docc[@]}" convert "$source_dir/Sources/$module/$module.docc" \
+    --additional-symbol-graph-dir "$work/graphs/$module" \
+    --fallback-display-name "$module" \
+    --fallback-bundle-identifier "com.thorfuchs.$module" \
+    --output-dir "$output/$module" \
+    --transform-for-static-hosting --hosting-base-path "$base" \
+    ${options[@]+"${options[@]}"} --warnings-as-errors
+  test -s "$output/$module/data/documentation/$(tr '[:upper:]' '[:lower:]' <<<"$module").json"
 }
-convert_docs() {
-  if [ "$(uname -s)" = Darwin ]; then xcrun docc convert "$@"; else docc convert "$@"; fi
-}
-compile_module -emit-module -module-name SwiftTypst -swift-version 6 \
-  -I "$root/Sources/CTypstBridge/include" \
-  -module-cache-path "$work/cache" \
-  -emit-symbol-graph -emit-symbol-graph-dir "$work/graphs" \
-  -emit-module-path "$work/modules/SwiftTypst.swiftmodule" \
-  "$root"/Sources/SwiftTypst/*.swift
-convert_docs "$root/Sources/SwiftTypst/SwiftTypst.docc" \
-  --additional-symbol-graph-dir "$work/graphs" \
-  --fallback-display-name SwiftTypst \
-  --fallback-bundle-identifier com.thorfuchs.SwiftTypst \
-  --output-dir "$output" \
-  --transform-for-static-hosting --hosting-base-path Swift-Typst \
-  --warnings-as-errors
-# Direct the project root to the module reference, with a usable no-JS link.
-printf '%s\n' '<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=/Swift-Typst/documentation/swifttypst/"><title>SwiftTypst documentation</title><a href="/Swift-Typst/documentation/swifttypst/">SwiftTypst documentation</a></html>' > "$output/index.html"
-touch "$output/.nojekyll"
-test -s "$output/data/documentation/swifttypst.json"
-for route in swifttypst swifttypst/gettingstarted swifttypst/projectsandresources swifttypst/repeatedcompilation swifttypst/diagnosticsandsafety swifttypst/packages swifttypst/typstcompiler; do
-  test -s "$output/documentation/$route/index.html"
-done
-# Check the experimental SwiftTypstUniverse reference too. It is not published
-# yet; the build fails on broken links or missing documentation.
-mkdir -p "$work/universe-graphs"
-rm -f "$work/universe-graphs"/*.json
-compile_module -emit-module -module-name SwiftTypstUniverse -swift-version 6 \
-  -I "$work/modules" -I "$root/Sources/CTypstBridge/include" \
-  -module-cache-path "$work/cache" \
-  -emit-symbol-graph -emit-symbol-graph-dir "$work/universe-graphs" \
-  -emit-module-path "$work/modules/SwiftTypstUniverse.swiftmodule" \
-  "$root"/Sources/SwiftTypstUniverse/*.swift
-rm -rf "$work/universe-site"
-convert_docs "$root/Sources/SwiftTypstUniverse/SwiftTypstUniverse.docc" \
-  --additional-symbol-graph-dir "$work/universe-graphs" \
-  --fallback-display-name SwiftTypstUniverse \
-  --fallback-bundle-identifier com.thorfuchs.SwiftTypstUniverse \
-  --output-dir "$work/universe-site" \
-  --warnings-as-errors
-printf 'DocC site built at %s\n' "$output"
+
+build SwiftTypst Swift-Typst
+build SwiftTypstUniverse Swift-Typst/SwiftTypstUniverse
+echo "DocC archives in $output"

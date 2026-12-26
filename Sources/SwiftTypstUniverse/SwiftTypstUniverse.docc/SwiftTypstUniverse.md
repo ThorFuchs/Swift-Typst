@@ -8,7 +8,7 @@ checked and locked.
 SwiftTypst itself never uses the network. It reports the packages a document
 imports and lacks; this library fetches them from
 [Typst Universe](https://typst.app/universe), stores them on disk and adds them
-to a `TypstSession`. The product is experimental in 1.4.0: its API
+to a `TypstSession`. The product is experimental until 2.0: its API
 may still change in minor releases.
 
 ```swift
