@@ -11,7 +11,7 @@
 [![Package tag: v1.8.0](https://img.shields.io/badge/package-v1.8.0-blue)](https://github.com/ThorFuchs/Swift-Typst/tree/v1.8.0)
 [![CI](https://github.com/ThorFuchs/Swift-Typst/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-Typst/actions/workflows/ci.yml)
 [![Swift 6.4.2](https://img.shields.io/badge/Swift-6.4.2-F05138?logo=swift&logoColor=white)](https://swift.org/)
-[![Documentation](https://img.shields.io/badge/documentation-website-116C78)](https://thorfuchs.github.io/Swift-Typst/)
+[![Documentation](https://img.shields.io/badge/documentation-website-354CAA)](https://thorfuchs.github.io/Swift-Typst/)
 [![Typst 0.15.1](https://img.shields.io/badge/Typst-0.15.1-239DAD)](https://typst.app/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 

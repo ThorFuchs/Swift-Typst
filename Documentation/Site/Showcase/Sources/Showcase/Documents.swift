@@ -79,7 +79,7 @@ func fonts(to output: Output) throws {
     let source = """
     #set page(width: 170mm, height: auto, margin: 8mm)
     #set text(size: 17pt)
-    #let row(name, body) = (text(9pt, font: "DejaVu Sans Mono", fill: rgb("#53646b"), name), body)
+    #let row(name, body) = (text(9pt, font: "DejaVu Sans Mono", fill: rgb("#515869"), name), body)
     #grid(columns: (44mm, 1fr), row-gutter: 7mm, align: horizon,
       ..row("Libertinus Serif", text(font: "Libertinus Serif")[Quick _brown_ *foxes* 0123]),
       ..row("STIX Two Text", text(font: "STIX Two Text")[Quick _brown_ *foxes* 0123]),
