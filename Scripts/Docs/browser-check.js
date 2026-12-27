@@ -140,6 +140,8 @@ async function linksAndNoScript(browser) {
   const linked = await open(browser, { viewport: { width: 1280, height: 900 } }, `${base}#fixes`);
   await expectFeature(linked, 'fixes');
   await linked.locator('.abilities a[href="#sync"]').click();
+  // The page changes the panel on `hashchange`, which the browser sends after the click has returned.
+  await linked.locator('#sync').waitFor();
   await expectFeature(linked, 'sync');
   const missing = await linked.request.get(`${base}no/such/page`);
   assert.equal(missing.status(), 404);
