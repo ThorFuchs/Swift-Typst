@@ -20,7 +20,7 @@ func packages(to output: Output) throws {
         entrypoint = "lib.typ"
         """),
         "lib.typ": .text("""
-        #let badge(body) = box(fill: rgb("#116c78"), inset: (x: 2.5mm, y: 1mm), outset: (y: 0.6mm), radius: 2mm,
+        #let badge(body) = box(fill: rgb("#354caa"), inset: (x: 2.5mm, y: 1mm), outset: (y: 0.6mm), radius: 2mm,
           text(white, 11pt, body))
         """),
     ]

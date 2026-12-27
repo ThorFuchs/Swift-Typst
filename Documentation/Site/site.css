@@ -2,15 +2,15 @@
    Swift-Typst documentation site. Adapted from Documentation/Site/site.css of Swift Content Collections and
    Docs/Site/site.css of Swift Math Engine (both Apache-2.0). */
 :root {
-  --ink: #141e27;
-  --muted: #53646b;
-  --accent: #116c78;
-  --accent-strong: #0b4f58;
-  --accent-soft: #ddecf0;
-  --wash: #f6fafc;
+  --ink: #1b1f29;
+  --muted: #515869;
+  --accent: #354caa;
+  --accent-strong: #243793;
+  --accent-soft: #e6ebf8;
+  --wash: #f9fafd;
   --surface: #ffffff;
-  --line: #cfdfe4;
-  --code-bg: #edf5f8;
+  --line: #d5d9e3;
+  --code-bg: #f0f2f7;
   --error: #a3301e;
   --error-bg: #fbebe7;
   --warn-bg: #fff4d6;
@@ -20,22 +20,22 @@
   --syntax-str: #2f6b2f;
   --syntax-num: #8a4b00;
   --radius: 14px;
-  --shadow: 0 1px 2px rgba(20, 30, 39, .06), 0 8px 24px rgba(17, 108, 120, .10);
+  --shadow: 0 1px 2px rgba(20, 30, 39, .06), 0 8px 24px rgba(53, 76, 170, .10);
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "IBM Plex Sans", Inter, system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", "IBM Plex Mono", Menlo, Consolas, monospace;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --ink: #e8f0f3;
-    --muted: #a9bac1;
-    --accent: #7cbfcb;
-    --accent-strong: #a5d8e1;
-    --accent-soft: #1c3b43;
-    --wash: #141e27;
-    --surface: #1a2731;
-    --line: #33474f;
-    --code-bg: #0f181f;
+    --ink: #eaecf5;
+    --muted: #afb4c5;
+    --accent: #a6b8ff;
+    --accent-strong: #b2c5ff;
+    --accent-soft: #2d3245;
+    --wash: #15171e;
+    --surface: #1d2029;
+    --line: #383c4d;
+    --code-bg: #0f1016;
     --error: #ff9d85;
     --error-bg: #3b1d16;
     --syntax-key: #f0a3c8;
@@ -205,7 +205,7 @@ figure { margin: 0; }
 .m-error { background: var(--error-bg); text-decoration: underline wavy var(--error); text-underline-offset: 3px; }
 .pin { display: inline-block; min-width: 18px; height: 18px; padding: 0 4px; margin-right: 3px; border-radius: 9px; background: var(--accent); color: var(--wash); font: 700 11px/18px var(--font); text-align: center; }
 .preview { position: relative; }
-.preview .pin { position: absolute; margin: 0; transform: translate(-110%, -90%); background: #116c78; color: #fff; }
+.preview .pin { position: absolute; margin: 0; transform: translate(-110%, -90%); background: #354caa; color: #fff; }
 
 @media (max-width: 900px) {
   .pair, .editor, .feature, .start-grid { grid-template-columns: minmax(0, 1fr); }
