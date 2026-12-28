@@ -209,12 +209,13 @@ below, not a silent inheritance. It is recorded as the accepted
   Swift code and publishes no bridge release; see
   [RELEASE-1.8.0.md](RELEASE-1.8.0.md).
 
-## Proposed extension to the 1.8.1 lockfile (28 December 2026)
+## Extension to the 1.8.1 lockfile (28 December 2026)
 
-Acceptance is pending the owner. 1.8.1 fixes a crash with deeply nested input, for which the
-bridge depends directly on `stacker`. The extension would apply the same
-decision, with the same reasoning and safeguards, to the lockfile below. It is
-recorded as the `lockfile_extensions` entry for 1.8.1 in
+On 28 December 2026, the release owner explicitly extended the same decision,
+with the same reasoning and safeguards, to the lockfile of 1.8.1, which fixes a
+crash with deeply nested input and makes the bridge depend directly on
+`stacker`. This is a new decision for the lockfile below, not a silent
+inheritance. It is recorded as the accepted `lockfile_extensions` entry in
 `RELEASE-RISK-DECISION.json`.
 
 - Cargo.lock SHA-256 on top of the 1.7.0 lockfile:

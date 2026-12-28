@@ -17,13 +17,13 @@ branch.
 ## Licence scope
 
 `Rust/Cargo.lock` changed since 1.7.0 by one dependency edge on `stacker`; no
-package or version was added. The 1.8.1 lockfile extension of the krilla risk
-decision is proposed and needs the owner's acceptance; see
+package or version was added. The owner accepted the 1.8.1 lockfile extension
+of the krilla risk decision on 28 December 2026; see
 [RELEASE-RISK-DECISION.md](RELEASE-RISK-DECISION.md).
 
 ## Steps for the owner
 
-1. Accept the 1.8.1 lockfile extension.
+1. Done on 28 December 2026: the owner accepted the 1.8.1 lockfile extension.
 2. After `Package.swift` points at the new assets, merge the release pull
    request. Merge nothing else in Swift-Typst until step 3 is done.
 3. With the GitHub CLI on a Mac, in an up-to-date checkout of `main`, run
