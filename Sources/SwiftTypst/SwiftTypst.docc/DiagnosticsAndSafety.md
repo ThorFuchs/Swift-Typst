@@ -39,6 +39,12 @@ The memoization cache is bounded by ``TypstCompileOptions/cacheRetention``,
 not by a byte limit. ``TypstCancellationToken`` stops a compile between its
 phases but cannot interrupt layout or export.
 
+Calls that run Typst use a 64 MiB stack, whatever thread they are made on, so
+deeply nested documents, values and SVG images report an error or compile
+instead of overflowing the small stack of a Swift concurrency or GCD thread. On
+WASI the host sets the stack size. Extreme nesting, such as XML data nested
+100,000 levels deep, can still overflow the stack and end the process.
+
 The compiler runs in process and does not provide preemptive cancellation, a
 general sandbox, or hard isolation. For untrusted documents requiring strict time or
 memory guarantees, use an appropriately isolated host process and enforce those

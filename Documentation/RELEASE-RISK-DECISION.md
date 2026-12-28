@@ -208,3 +208,27 @@ below, not a silent inheritance. It is recorded as the accepted
   two `bridge-v1.7.0` assets with the checksums above: 1.8.0 changes only
   Swift code and publishes no bridge release; see
   [RELEASE-1.8.0.md](RELEASE-1.8.0.md).
+
+## Extension to the 1.8.1 lockfile (28 December 2026)
+
+On 28 December 2026, the release owner explicitly extended the same decision,
+with the same reasoning and safeguards, to the lockfile of 1.8.1, which fixes a
+crash with deeply nested input and makes the bridge depend directly on
+`stacker`. This is a new decision for the lockfile below, not a silent
+inheritance. It is recorded as the accepted `lockfile_extensions` entry in
+`RELEASE-RISK-DECISION.json`.
+
+- Cargo.lock SHA-256 on top of the 1.7.0 lockfile:
+  `92de0ccaff9076bf65b1401c79007ce3871d46c465743b7423218e5e0ad999e4`. The only difference to the 1.7.0 lockfile is this edge.
+- No package or version is added or changed: one dependency edge of
+  `swift-typst-bridge` on `stacker` 0.1.25 (MIT OR Apache-2.0), which
+  `typst-eval` already depends on. `Notices/Rust/inventory.json` lists the
+  same 299 packages and only records the new lockfile hash.
+- krilla 0.8.2, its crate archive and the upstream krilla NOTICE are unchanged.
+- SwiftPM release version `1.8.1`, tags `v1.8.1` and `bridge-v1.8.1`. Assets
+  from CI run 52298092513 (commit `1d35a0e755d8e6495e62812e2a488935927e5ed9`):
+  `CTypstBridge-apple.zip`
+  `762ac055684a751a7835d297588b33bf612b9e627cf221b7f10c80756c2bb840` and
+  `CTypstBridge-portable.zip`
+  `45f45abe92285438d2d4319ec0f93181cc7269e2755782a33136df335dc0dc37`; see
+  [RELEASE-1.8.1.md](RELEASE-1.8.1.md).

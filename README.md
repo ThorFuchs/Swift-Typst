@@ -8,7 +8,7 @@
 </h1>
 <!-- swift-banner:end -->
 
-[![Package tag: v1.8.0](https://img.shields.io/badge/package-v1.8.0-blue)](https://github.com/ThorFuchs/Swift-Typst/tree/v1.8.0)
+[![Package tag: v1.8.1](https://img.shields.io/badge/package-v1.8.1-blue)](https://github.com/ThorFuchs/Swift-Typst/releases/tag/bridge-v1.8.1)
 [![CI](https://github.com/ThorFuchs/Swift-Typst/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-Typst/actions/workflows/ci.yml)
 [![Swift 6.4.2](https://img.shields.io/badge/Swift-6.4.2-F05138?logo=swift&logoColor=white)](https://swift.org/)
 [![Documentation](https://img.shields.io/badge/documentation-website-354CAA)](https://thorfuchs.github.io/Swift-Typst/)
@@ -27,7 +27,7 @@ that stay in 2.0 next to the deprecated ones. Calls
 are synchronous and do not invoke a subprocess. Changes are listed in the
 [changelog](CHANGELOG.md).
 
-> **Platform scope:** version 1.8.0 supports the platform variants and WASI host
+> **Platform scope:** version 1.8.1 supports the platform variants and WASI host
 > described below. Browser hosting, remaining license uncertainty and validation
 > limits are documented in
 > [Documentation/PRODUCTION-STATUS.md](Documentation/PRODUCTION-STATUS.md).
@@ -51,13 +51,13 @@ the previews. Names, contact details and data in the examples are fictional.
 ## Installation
 
 Add the package to a SwiftPM manifest. The SwiftPM version is the
-[v1.8.0 tag](https://github.com/ThorFuchs/Swift-Typst/tree/v1.8.0). 1.8.0
-changes only Swift code and uses the binary bridge assets of the
-[bridge-v1.7.0 release](https://github.com/ThorFuchs/Swift-Typst/releases/tag/bridge-v1.7.0):
+[v1.8.1 tag](https://github.com/ThorFuchs/Swift-Typst/tree/v1.8.1); the
+[bridge-v1.8.1 release](https://github.com/ThorFuchs/Swift-Typst/releases/tag/bridge-v1.8.1)
+contains the binary bridge assets:
 
 <!-- doc-examples: skip -->
 ```swift
-.package(url: "https://github.com/ThorFuchs/Swift-Typst.git", from: "1.8.0")
+.package(url: "https://github.com/ThorFuchs/Swift-Typst.git", from: "1.8.1")
 ```
 
 Use the `SwiftTypst` product from the `Swift-Typst` package. The release
@@ -120,8 +120,8 @@ a `TypstFontSet` or through `TypstProject.fonts`. Font selection affects layout,
 text extraction; see [the font investigation](Documentation/FONT-INVESTIGATION.md).
 The krilla/resvg provenance and historical font distribution questions remain
 documented in [Notices/README.md](Notices/README.md). The release owner's
-decision on the remaining krilla risk, scoped to the exact 1.0.0, 1.1.0, 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0 and 1.7.0
-assets (1.8.0 reuses the 1.7.0 assets), is recorded in [RELEASE-RISK-DECISION.md](Documentation/RELEASE-RISK-DECISION.md).
+decision on the remaining krilla risk, scoped to the exact 1.0.0, 1.1.0, 1.2.0, 1.3.0, 1.4.0, 1.5.0, 1.6.0, 1.7.0
+and 1.8.1 assets (1.8.0 reuses the 1.7.0 assets), is recorded in [RELEASE-RISK-DECISION.md](Documentation/RELEASE-RISK-DECISION.md).
 
 ## Editors and live previews
 

@@ -49,6 +49,15 @@
       "added": [
         "no new package: direct dependency edge on typst-html 0.15.1, already in the lockfile as a dependency of typst"
       ]
+    },
+    {
+      "decision": "accepted",
+      "decision_date": "2026-12-28",
+      "source_version": "1.8.1",
+      "cargo_lock_sha256": "92de0ccaff9076bf65b1401c79007ce3871d46c465743b7423218e5e0ad999e4",
+      "added": [
+        "no new package: direct dependency edge on stacker 0.1.25, already in the lockfile through typst-eval"
+      ]
     }
   ]
 }
