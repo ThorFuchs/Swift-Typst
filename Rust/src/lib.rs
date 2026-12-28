@@ -308,8 +308,29 @@ fn compile_probed(
 /// A cooperative cancellation flag shared between Swift and a running compile.
 pub struct Cancellation(AtomicBool);
 
+/// Runs `f` on a stack that is large enough for deeply nested input.
+///
+/// Typst recurses over syntax trees, content and SVG images with depth limits
+/// that assume the 8 MiB stack of a main thread. Threads of Swift concurrency
+/// and GCD have 512 KiB on Apple platforms, where such input would overflow
+/// the stack. That aborts the whole process and can't be caught. Only the pages
+/// that are used take memory, and they are released when the call returns. The
+/// call stays on its thread, so it keeps its priority.
+///
+/// The value also has to be dropped inside `f` if it can be deeply nested.
+fn on_large_stack<T>(f: impl FnOnce() -> T) -> T {
+    // The host sets the stack size of WebAssembly, and stacker can't change it.
+    #[cfg(target_family = "wasm")]
+    return f();
+    #[cfg(not(target_family = "wasm"))]
+    stacker::maybe_grow(LARGE_STACK / 2, LARGE_STACK, f)
+}
+
+#[cfg(not(target_family = "wasm"))]
+const LARGE_STACK: usize = 64 << 20;
+
 fn guarded(f: impl FnOnce() -> CompileResult) -> *mut CompileResult {
-    let outcome = catch_unwind(AssertUnwindSafe(f))
+    let outcome = catch_unwind(AssertUnwindSafe(|| on_large_stack(f)))
         .unwrap_or_else(|_| result("bridgeError", Some("Typst panicked".into()), vec![], vec![], 0, 0));
     Box::into_raw(Box::new(outcome))
 }
@@ -411,11 +432,11 @@ pub unsafe extern "C" fn swift_typst_session_create(
     font_set: *const FontSet, error: *mut *mut CompileResult,
 ) -> *mut session::Session {
     if request.is_null() || blob.is_null() || request_len > isize::MAX as usize || blob_len > isize::MAX as usize { return std::ptr::null_mut(); }
-    let outcome = catch_unwind(AssertUnwindSafe(|| {
+    let outcome = catch_unwind(AssertUnwindSafe(|| on_large_stack(|| {
         // SAFETY: The caller promises valid buffers and a live font set.
         let (request, blob) = unsafe { (slice::from_raw_parts(request, request_len), slice::from_raw_parts(blob, blob_len)) };
         session::Session::new(request, blob, unsafe { font_set.as_ref() })
-    })).unwrap_or_else(|_| Err("Typst panicked".into()));
+    }))).unwrap_or_else(|_| Err("Typst panicked".into()));
     match outcome {
         Ok(session) => Box::into_raw(Box::new(session)),
         Err(message) => {
@@ -474,7 +495,8 @@ pub unsafe extern "C" fn swift_typst_package_unpack(request: *const u8, request_
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn swift_typst_session_free(session: *mut session::Session) {
-    if !session.is_null() { drop(unsafe { Box::from_raw(session) }); }
+    // Dropping deeply nested sources and layouts recurses as well.
+    if !session.is_null() { on_large_stack(|| drop(unsafe { Box::from_raw(session) })); }
 }
 
 #[cfg(test)]
@@ -585,6 +607,67 @@ mod tests {
         }
         let (meta, _) = run(source, json!({"bundledFonts": false}), None, None);
         assert!(!meta["diagnostics"].as_array().unwrap().is_empty(), "no font without the set");
+    }
+
+    /// Runs `f` on a thread with the stack of a Swift concurrency or GCD
+    /// thread on Apple platforms. An overflow aborts the test process.
+    fn on_small_stack(f: impl FnOnce() + Send + 'static) {
+        std::thread::Builder::new().stack_size(512 << 10).spawn(f).unwrap().join().unwrap();
+    }
+
+    fn status(result: *mut CompileResult) -> Value {
+        let result = unsafe { Box::from_raw(result) };
+        serde_json::from_slice(&result.metadata).unwrap()
+    }
+
+    /// Input that overflowed a 512 KiB stack before calls got a larger one.
+    fn deeply_nested() -> [(&'static str, String, &'static str); 4] {
+        [
+            ("svg", "#let s = \"<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'>\" \
+                + \"<g>\" * 900 + \"</g>\" * 900 + \"</svg>\"\n#image(bytes(s))".into(), "ok"),
+            ("content", "#let a = [x]\n#for _ in range(3000) { a = [#a y] }\n#a".into(), "ok"),
+            ("value", "#let a = ()\n#let b = ()\n#for _ in range(5000) { a = (a,); b = (b,) }\n#(a == b)".into(), "ok"),
+            ("operators", format!("#(1{})", "+1".repeat(3000)), "ok"),
+        ]
+    }
+
+    #[test]
+    fn compiles_deeply_nested_input_on_a_small_stack() {
+        for (name, source, expected) in deeply_nested() {
+            on_small_stack(move || {
+                let (request, blob) = request(&source, json!({}));
+                let meta = status(unsafe { swift_typst_compile(request.as_ptr(), request.len(), blob.as_ptr(), blob.len()) });
+                assert_eq!(meta["status"], expected, "{name}: {meta}");
+            });
+        }
+    }
+
+    #[test]
+    fn sessions_handle_deeply_nested_input_on_a_small_stack() {
+        for (name, source, expected) in deeply_nested() {
+            on_small_stack(move || unsafe {
+                let (request, blob) = request(&source, json!({}));
+                let session = swift_typst_session_create(
+                    request.as_ptr(), request.len(), blob.as_ptr(), blob.len(), std::ptr::null(), std::ptr::null_mut());
+                assert!(!session.is_null());
+                for kind in ["semanticTokens", "outline", "tooltip"] {
+                    let query = json!({ "kind": kind, "path": "main.typ", "offset": source.len() / 2 }).to_string();
+                    let meta = status(swift_typst_session_query(session, query.as_ptr(), query.len()));
+                    assert_eq!(meta["status"], "ok", "{name} {kind}: {meta}");
+                }
+                let meta = status(swift_typst_session_compile(session, std::ptr::null(), 0, std::ptr::null()));
+                assert_eq!(meta["status"], expected, "{name}: {meta}");
+                swift_typst_session_free(session);
+            });
+        }
+    }
+
+    #[test]
+    fn panics_on_the_large_stack_are_reported() {
+        on_small_stack(|| {
+            let meta = status(guarded(|| panic!("expected by the test")));
+            assert_eq!(meta["status"], "bridgeError");
+        });
     }
 
     #[test]

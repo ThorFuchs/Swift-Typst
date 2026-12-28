@@ -52,3 +52,20 @@ let options = TypstCompileOptions(
 
 ``TypstCompileResult/pageCount`` counts exported pages;
 ``TypstCompileResult/documentPageCount`` counts the full document before selection.
+
+## Declare the privacy manifest of an app
+
+Swift-Typst collects no data and links statically, so its code becomes part of
+your app or framework and has no manifest of its own. The Rust standard library
+in the bridge refers to `stat` and `fstat`, which Apple counts as required
+reason API. Add this category to the `PrivacyInfo.xcprivacy` of the app and of
+each app extension that links Swift-Typst, with the reasons that apply to how
+you use it:
+
+| Category | Typical reason |
+| --- | --- |
+| `NSPrivacyAccessedAPICategoryFileTimestamp` | `C617.1` for files in the app's own containers, `3B52.1` for files the user opened |
+
+The compiler reads only the bytes you give it. `SwiftTypstUniverse` reads and
+writes its package cache in the folder you choose and downloads packages from
+`packages.typst.org` without identifiers.

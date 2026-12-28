@@ -3,10 +3,24 @@
 All notable changes to Swift-Typst. Versions refer to the Swift package; the
 prebuilt bridge is published under a matching `bridge-v…` release tag.
 
-## Unreleased
+## 1.8.1 (bridge `bridge-v1.8.1`)
+
+The Swift API, the C API and Typst 0.15.1 are unchanged. The bridge changes, so
+both assets are new.
+
+### Fixed
+
+- Deeply nested documents, values and SVG images no longer end the app. Typst
+  ran on the stack of the calling thread, which has only 512 KiB in Swift
+  concurrency and GCD threads on Apple platforms. An overflow there ends the
+  process and can't be caught. Every call that runs Typst now gets a 64 MiB
+  stack on the same thread; only the used part takes memory. WASI is unchanged:
+  its host sets the stack size.
 
 ### Documentation
 
+- [ProjectsAndResources](Sources/SwiftTypst/SwiftTypst.docc/ProjectsAndResources.md)
+  lists the entries an app's privacy manifest needs for Swift-Typst.
 - The [documentation website](https://thorfuchs.github.io/Swift-Typst/) has a
   landing page that shows what the package does, with code that ran and the
   results it gave, and documents `SwiftTypstUniverse` as well. It is built from

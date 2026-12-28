@@ -208,3 +208,19 @@ below, not a silent inheritance. It is recorded as the accepted
   two `bridge-v1.7.0` assets with the checksums above: 1.8.0 changes only
   Swift code and publishes no bridge release; see
   [RELEASE-1.8.0.md](RELEASE-1.8.0.md).
+
+## Proposed extension to the 1.8.1 lockfile (28 December 2026)
+
+Acceptance is pending the owner. 1.8.1 fixes a crash with deeply nested input, for which the
+bridge depends directly on `stacker`. The extension would apply the same
+decision, with the same reasoning and safeguards, to the lockfile below. It is
+recorded as the `lockfile_extensions` entry for 1.8.1 in
+`RELEASE-RISK-DECISION.json`.
+
+- Cargo.lock SHA-256 on top of the 1.7.0 lockfile:
+  `92de0ccaff9076bf65b1401c79007ce3871d46c465743b7423218e5e0ad999e4`. The only difference to the 1.7.0 lockfile is this edge.
+- No package or version is added or changed: one dependency edge of
+  `swift-typst-bridge` on `stacker` 0.1.25 (MIT OR Apache-2.0), which
+  `typst-eval` already depends on. `Notices/Rust/inventory.json` lists the
+  same 299 packages and only records the new lockfile hash.
+- krilla 0.8.2, its crate archive and the upstream krilla NOTICE are unchanged.
