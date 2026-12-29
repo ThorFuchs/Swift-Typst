@@ -236,7 +236,7 @@ iOS ARM64 device/simulator, Linux glibc ARM64/x86_64, Linux musl ARM64/x86_64,
 and WASI. It tests native Swift, iOS simulator and WASI; static Linux runs the
 separate consumer. It merges candidates, verifies checksums and includes license
 evidence. Workflow syntax and expressions were checked using actionlint 1.7.12.
-The private development repository’s [Book-font CI run](https://github.com/ThorFuchs/Swift-Typst-Internal/actions/runs/44353419708)
+The private development repository’s Book-font CI run
 passed all eight platform jobs and the combined nine-variant artifact job at
 commit `96ef6af`. It built release-profile bridges and tested the respective
 Swift consumers, including packaged ZIP consumers where applicable. The iOS
@@ -247,13 +247,13 @@ predates the current STIX changes and does not validate them.
 The former `swift-actions/setup-swift@v2` was removed: its hardcoded version
 list ends at Swift 6.2.1 and rejects 6.4.2. The replacement is pinned by commit.
 
-The clean STIX candidate's private [CI run](https://github.com/ThorFuchs/Swift-Typst-Internal/actions/runs/44583198656)
+The clean STIX candidate's private CI run
 on root commit `1aa13efd4a7f675fe597d606426121623a39a973` passed all eight
 platform jobs and the combined nine-variant artifact job on 19 November 2026.
 The inner combined ZIP had SwiftPM SHA-256
 `c27788475defb885943d978406ab787a87339314251b9a3305e5499207c1cf76`.
 The explicit license release gate was not requested and was skipped; this is
-not a release decision. A second [CI run](https://github.com/ThorFuchs/Swift-Typst-Internal/actions/runs/44587096602)
+not a release decision. A second CI run
 at `04a0f7fc770a438980217cc9d3ccc37aac994735`, including the manifest-switching
 tooling and stress test, also passed all eight platform jobs, 13 packaging and
 license-tool tests, and the combined nine-variant job. Both runs reported the
